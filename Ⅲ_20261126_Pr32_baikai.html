@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>数学III 媒介変数表示と速度・加速度シミュレーション</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- KaTeX for crisp mathematical rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #ffffff;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Mobile-friendly large touch target slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 9999px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #0f172a;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.12);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #0f172a;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+      cursor: pointer;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .katex {
+      font-size: 1.02em;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-white text-slate-900 antialiased selection:bg-slate-200">
+  <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 sm:py-5">
+    <!-- Header -->
+    <header class="border-b border-slate-200 pb-3 mb-3 sm:mb-4 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+      <div>
+        <div class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">数学III 微分法・積分法の応用</div>
+        <h1 class="text-base sm:text-xl font-bold text-slate-900 tracking-tight mt-0.5">
+          点 $\mathrm{P}$ の運動と速度・加速度シミュレーション
+        </h1>
+      </div>
+      <div class="text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 overflow-x-auto">
+        $x = \cos t + \frac{1}{3}\cos 3t, \quad y = \sin t + \frac{1}{3}\sin 3t \quad (0 \leqq t \leqq 2\pi)$
+      </div>
+    </header>
+
+    <!-- Main Responsive Grid (Stacked on Mobile, 2-Column on Desktop) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-start">
+      <!-- Left / Top Section: Coordinate Plane + Time Controller -->
+      <section class="lg:col-span-6 flex flex-col gap-3">
+        <!-- Coordinate Plane Card -->
+        <div class="border border-slate-200 rounded-xl bg-white overflow-hidden">
+          <!-- Visibility Toggles & Vector Scale -->
+          <div class="px-3 py-2 border-b border-slate-100 flex flex-wrap items-center justify-between gap-1.5 text-xs">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50/60 text-blue-800 font-medium cursor-pointer select-none">
+                <input id="chk-v" type="checkbox" checked class="accent-blue-600 w-3.5 h-3.5" />
+                <span>速度 $\vec{v}$</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50/60 text-rose-800 font-medium cursor-pointer select-none">
+                <input id="chk-a" type="checkbox" checked class="accent-rose-600 w-3.5 h-3.5" />
+                <span>加速度 $\vec{\alpha}$</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50/60 text-emerald-800 font-medium cursor-pointer select-none">
+                <input id="chk-line" type="checkbox" checked class="accent-emerald-600 w-3.5 h-3.5" />
+                <span>$y=\sqrt{3}x$</span>
+              </label>
+            </div>
+            <button id="toggle-vec-scale" type="button" class="text-[11px] px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium">
+              矢印倍率: <span id="vec-scale-label">0.35x</span>
+            </button>
+          </div>
+
+          <!-- High-DPI Coordinate Plane Canvas -->
+          <div id="main-canvas-wrap" class="relative w-full aspect-[5/4] sm:aspect-square max-h-[420px] bg-white">
+            <canvas id="main-canvas" class="block w-full h-full touch-none"></canvas>
+            <!-- Parallel Match Indicator -->
+            <div id="parallel-badge" class="hidden absolute top-2.5 left-2.5 bg-emerald-700 text-white text-xs font-semibold px-2.5 py-1 rounded-md shadow-sm">
+              $\vec{v} \parallel y = \sqrt{3}x$ 一致
+            </div>
+            <!-- y-Extrema Indicator -->
+            <div id="y-extrema-badge" class="hidden absolute top-2.5 right-2.5 bg-slate-900 text-white text-xs font-semibold px-2.5 py-1 rounded-md shadow-sm">
+              $y$ 座標の極値
+            </div>
+          </div>
+        </div>
+
+        <!-- Touch-Friendly Time Controller Card -->
+        <div class="border border-slate-200 rounded-xl p-3 bg-white flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button id="play-btn" type="button" class="px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 active:scale-[0.99] transition min-w-[76px]">
+                再生
+              </button>
+              <button id="reset-btn" type="button" class="px-3 py-2 rounded-lg border border-slate-200 text-slate-700 text-xs font-medium hover:bg-slate-50 transition">
+                リセット
+              </button>
+            </div>
+            <div class="text-right">
+              <span class="text-xs text-slate-500 mr-1">時刻 $t =$</span>
+              <span id="t-pi-display" class="text-base font-bold text-slate-900 tabular-nums">0</span>
+              <span id="t-dec-display" class="text-xs text-slate-500 tabular-nums ml-1">(0.000)</span>
+            </div>
+          </div>
+
+          <!-- Wide Touch Slider -->
+          <div class="py-1 px-0.5">
+            <input id="t-slider" type="range" min="0" max="6.283185307179586" step="0.001" value="0" aria-label="時刻 t スライダー" />
+          </div>
+
+          <!-- Key Timestamps Quick Jump Grid (Wraps cleanly on mobile without horizontal overflow) -->
+          <div>
+            <div class="text-[11px] text-slate-400 mb-1.5">主要時刻へジャンプ：</div>
+            <div class="grid grid-cols-5 sm:grid-cols-9 gap-1.5">
+              <button type="button" data-t="0" class="preset-btn py-2 px-1 text-xs rounded-lg border border-slate-200 hover:bg-slate-100 font-medium text-center">$0$</button>
+              <button type="button" data-t="0.5235987755982988" class="preset-btn py-2 px-1 text-xs rounded-lg border border-slate-200 hover:bg-slate-100 font-medium text-center">$\frac{\pi}{6}$</button>
+              <button type="button" data-t="0.7853981633974483" class="preset-btn py-2 px-1 text-xs rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 font-semibold text-center">$\frac{\pi}{4}$</button>
+              <button type="button" data-t="1.0471975511965976" class="preset-btn py-2 px-1 text-xs rounded-lg border border-slate-200 hover:bg-slate-100 font-medium text-center">$\frac{\pi}{3}$</button>
+              <button type="button" data-t="1.3089969389957472" class="preset-btn py-2 px-1 text-xs rounded-lg border border-emerald-200 bg-emerald-50/60 text-emerald-800 hover:bg-emerald-100 font-semibold text-center">$\frac{5\pi}{12}$</button>
+              <button type="button" data-t="1.5707963267948966" class="preset-btn py-2 px-1 text-xs rounded-lg border border-rose-200 bg-rose-50/60 text-rose-800 hover:bg-rose-100 font-semibold text-center">$\frac{\pi}{2}$</button>
+              <button type="button" data-t="3.141592653589793" class="preset-btn py-2 px-1 text-xs rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 font-semibold text-center">$\pi$</button>
+              <button type="button" data-t="4.71238898038469" class="preset-btn py-2 px-1 text-xs rounded-lg border border-rose-200 bg-rose-50/60 text-rose-800 hover:bg-rose-100 font-semibold text-center">$\frac{3\pi}{2}$</button>
+              <button type="button" data-t="6.283185307179586" class="preset-btn py-2 px-1 text-xs rounded-lg border border-slate-200 hover:bg-slate-100 font-medium text-center">$2\pi$</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right / Bottom Section: Live Readouts + 4 Pedagogical Task Tabs -->
+      <section class="lg:col-span-6 flex flex-col gap-3">
+        <!-- Real-time Numerical Readout Card -->
+        <div class="border border-slate-200 rounded-xl p-3 bg-white">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2">リアルタイム数値データ</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div class="p-2 rounded-lg bg-slate-50 border border-slate-100">
+              <div class="text-[11px] text-slate-500">座標 $\mathrm{P}(x, y)$</div>
+              <div id="val-pos" class="text-xs sm:text-sm font-semibold text-slate-900 tabular-nums mt-0.5">(1.333, 0.000)</div>
+            </div>
+            <div class="p-2 rounded-lg bg-slate-50 border border-slate-100">
+              <div class="text-[11px] text-slate-500">通過道のり $L(t)$</div>
+              <div id="val-dist" class="text-xs sm:text-sm font-bold text-slate-900 tabular-nums mt-0.5">0.0000</div>
+            </div>
+            <div class="p-2 rounded-lg bg-blue-50/60 border border-blue-100">
+              <div class="text-[11px] text-blue-700">速さ $|\vec{v}|$</div>
+              <div id="val-speed" class="text-xs sm:text-sm font-bold text-blue-700 tabular-nums mt-0.5">2.0000</div>
+            </div>
+            <div class="p-2 rounded-lg bg-rose-50/60 border border-rose-100">
+              <div class="text-[11px] text-rose-700">加速度の大きさ $|\vec{\alpha}|$</div>
+              <div id="val-accel" class="text-xs sm:text-sm font-bold text-rose-700 tabular-nums mt-0.5">4.0000</div>
+            </div>
+          </div>
+          <div class="mt-2 pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs text-slate-600 tabular-nums">
+            <div>速度 $\vec{v} =$ <span id="val-v-vec" class="font-medium text-blue-700">(0.000, 2.000)</span></div>
+            <div>加速度 $\vec{\alpha} =$ <span id="val-a-vec" class="font-medium text-rose-700">(-4.000, 0.000)</span></div>
+          </div>
+        </div>
+
+        <!-- 4-Task Investigation Panel (2x2 Grid Tabs on Mobile for Easy Thumb Tapping) -->
+        <div class="border border-slate-200 rounded-xl bg-white overflow-hidden">
+          <div class="grid grid-cols-2 sm:grid-cols-4 border-b border-slate-200 bg-slate-50 text-xs font-semibold">
+            <button type="button" data-tab="tab-1" class="tab-btn py-2.5 px-2 text-center border-b-2 border-slate-900 bg-white text-slate-900 transition">
+              課題1：$y$ の値域
+            </button>
+            <button type="button" data-tab="tab-2" class="tab-btn py-2.5 px-2 text-center border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+              課題2：$\vec{v} \parallel y=\sqrt{3}x$
+            </button>
+            <button type="button" data-tab="tab-3" class="tab-btn py-2.5 px-2 text-center border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+              課題3：$|\vec{\alpha}|$ 最小値
+            </button>
+            <button type="button" data-tab="tab-4" class="tab-btn py-2.5 px-2 text-center border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+              課題4：道のり
+            </button>
+          </div>
+
+          <!-- =========================================================
+               TASK 1: Range of y-coordinate of P (Odd & Periodic 2pi)
+               ========================================================= -->
+          <div id="tab-1" class="tab-panel p-3.5 flex flex-col gap-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">課題1：点 $\mathrm{P}$ の $y$ 座標のとりうる値の範囲</h2>
+                <p class="text-xs text-slate-600 mt-0.5">$y(t) = \sin t + \frac{1}{3}\sin 3t$ の対称性と増減から最大・最小を求めます。</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="jump-ymax-btn" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">
+                  最大 ($t=\frac{\pi}{4}$)
+                </button>
+                <button type="button" id="jump-ymin-btn" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-800 text-xs font-semibold hover:bg-slate-50">
+                  最小 ($t=\frac{5\pi}{4}$)
+                </button>
+              </div>
+            </div>
+
+            <!-- Key Property Callout: Odd Function with Period 2pi -->
+            <div class="rounded-lg border border-slate-300 bg-slate-50 p-2.5 text-xs text-slate-800 space-y-1">
+              <div class="font-bold text-slate-900">【重要ポイント】周期 $2\pi$ の奇関数</div>
+              <p class="leading-relaxed">
+                $y(t) = \sin t + \frac{1}{3}\sin 3t$ は $t$ に関して<strong>周期 $2\pi$</strong> であり、かつ
+                $$y(-t) = \sin(-t) + \frac{1}{3}\sin(-3t) = -\left(\sin t + \frac{1}{3}\sin 3t\right) = -y(t)$$
+                を満たす<strong>奇関数</strong>（グラフは原点対称）です。したがって、まず $0 \leqq t \leqq \pi$（さらに $y(\pi - t) = y(t)$ より $0 \leqq t \leqq \frac{\pi}{2}$）での増減を調べれば、全体の値域が決まります。
+              </p>
+            </div>
+
+            <!-- Synchronized Graph: y(t) vs t -->
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-medium text-slate-700">$y(t) = \sin t + \frac{1}{3}\sin 3t$ のグラフ ($0 \leqq t \leqq 2\pi$)</span>
+                <span id="tab1-live-y" class="font-bold text-slate-900 tabular-nums">$y(0) = 0.0000$</span>
+              </div>
+              <div class="w-full h-40 border border-slate-200 rounded-lg bg-white overflow-hidden">
+                <canvas id="y-canvas" class="block w-full h-full touch-none"></canvas>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-1">
+                ※ グラフ上を直接ドラッグ・タップしても時刻 $t$ を動かせます。点線は最大値 $\frac{2\sqrt{2}}{3} \approx 0.9428$ と最小値 $-\frac{2\sqrt{2}}{3}$ です。
+              </div>
+            </div>
+
+            <!-- Collapsible Step-by-Step Solution -->
+            <div class="border border-slate-200 rounded-lg overflow-hidden">
+              <button type="button" data-acc="acc-1" class="acc-toggle w-full px-3 py-2.5 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-xs font-semibold text-slate-800 transition">
+                <span>微分・3倍角の公式による増減と値域の解説を開く</span>
+                <span class="acc-icon text-slate-500">▼</span>
+              </button>
+              <div id="acc-1" class="hidden p-3 bg-white border-t border-slate-200 text-xs space-y-2.5 text-slate-800 overflow-x-auto">
+                <div>
+                  <div class="font-semibold text-slate-900 mb-0.5">1. 導関数と3倍角の公式による因数分解</div>
+                  <div>
+                    $y'(t) = \cos t + \cos 3t = \cos t + (4\cos^3 t - 3\cos t) = 4\cos^3 t - 2\cos t = 2\cos t(2\cos^2 t - 1)$
+                  </div>
+                </div>
+                <div>
+                  <div class="font-semibold text-slate-900 mb-0.5">2. $0 \leqq t \leqq \pi$ における増減表</div>
+                  <div>$y'(t) = 0$ となるのは $\cos t = 0$ または $\cos t = \pm\frac{1}{\sqrt{2}}$、すなわち $t = \frac{\pi}{4},\, \frac{\pi}{2},\, \frac{3\pi}{4}$。</div>
+                  <div class="mt-1.5 overflow-x-auto">
+                    <table class="w-full text-center border-collapse border border-slate-300 text-[11px] tabular-nums">
+                      <thead>
+                        <tr class="bg-slate-100">
+                          <th class="border border-slate-300 py-1 px-1.5">$t$</th>
+                          <th class="border border-slate-300 py-1 px-1.5">$0$</th>
+                          <th class="border border-slate-300 py-1 px-1.5">$\cdots$</th>
+                          <th class="border border-slate-300 py-1 px-1.5">$\frac{\pi}{4}$</th>
+                          <th class="border border-slate-300 py-1 px-1.5">$\cdots$</th>
+                          <th class="border border-slate-300 py-1 px-1.5">$\frac{\pi}{2}$</th>
+                          <th class="border border-slate-300 py-1 px-1.5">$\cdots$</th>
+                          <th class="border border-slate-300 py-1 px-1.5">$\frac{3\pi}{4}$</th>
+                          <th class="border border-slate-300 py-1 px-1.5">$\cdots$</th>
+                          <th class="border border-slate-300 py-1 px-1.5">$\pi$</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td class="border border-slate-300 py-1 font-semibold bg-slate-50">$y'(t)$</td>
+                          <td class="border border-slate-300 py-1"></td>
+                          <td class="border border-slate-300 py-1">$+$</td>
+                          <td class="border border-slate-300 py-1">$0$</td>
+                          <td class="border border-slate-300 py-1">$-$</td>
+                          <td class="border border-slate-300 py-1">$0$</td>
+                          <td class="border border-slate-300 py-1">$+$</td>
+                          <td class="border border-slate-300 py-1">$0$</td>
+                          <td class="border border-slate-300 py-1">$-$</td>
+                          <td class="border border-slate-300 py-1"></td>
+                        </tr>
+                        <tr>
+                          <td class="border border-slate-300 py-1 font-semibold bg-slate-50">$y(t)$</td>
+                          <td class="border border-slate-300 py-1">$0$</td>
+                          <td class="border border-slate-300 py-1">$\nearrow$</td>
+                          <td class="border border-slate-300 py-1 font-bold">$\frac{2\sqrt{2}}{3}$</td>
+                          <td class="border border-slate-300 py-1">$\searrow$</td>
+                          <td class="border border-slate-300 py-1">$\frac{2}{3}$</td>
+                          <td class="border border-slate-300 py-1">$\nearrow$</td>
+                          <td class="border border-slate-300 py-1 font-bold">$\frac{2\sqrt{2}}{3}$</td>
+                          <td class="border border-slate-300 py-1">$\searrow$</td>
+                          <td class="border border-slate-300 py-1">$0$</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                <div class="pt-1 border-t border-slate-200 font-semibold text-slate-900">
+                  3. 奇関数・周期 $2\pi$ の性質より、$\pi \leqq t \leqq 2\pi$ では符号が反転して最小値 $-\frac{2\sqrt{2}}{3}$（$t = \frac{5\pi}{4}, \frac{7\pi}{4}$）をとる。<br />
+                  よって、とりうる値の範囲は：$-\dfrac{2\sqrt{2}}{3} \leqq y \leqq \dfrac{2\sqrt{2}}{3}$
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- =========================================================
+               TASK 2: Velocity v parallel to y = sqrt(3) x (0 < t < pi/2)
+               ========================================================= -->
+          <div id="tab-2" class="tab-panel hidden p-3.5 flex flex-col gap-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">課題2：$0 < t < \frac{\pi}{2}$ で $\vec{v}$ が $y = \sqrt{3}x$ と平行になる時刻</h2>
+                <p class="text-xs text-slate-600 mt-0.5">直線 $y = \sqrt{3}x$ の方向ベクトルは $(1, \sqrt{3})$、傾きは $\sqrt{3} \approx 1.7321$ です。</p>
+              </div>
+              <button type="button" id="jump-parallel-btn" class="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800">
+                $t=\frac{5\pi}{12}$ に合わせる
+              </button>
+            </div>
+
+            <!-- Live Slope Comparison -->
+            <div class="grid grid-cols-2 gap-2 text-xs tabular-nums">
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <div class="text-[11px] text-slate-500">現在の $\vec{v}$ の傾き $\frac{dy/dt}{dx/dt}$</div>
+                <div id="tab2-slope" class="text-sm font-bold text-blue-700 mt-0.5">∞ (y軸に平行)</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-emerald-50/50 border border-emerald-200">
+                <div class="text-[11px] text-emerald-800">直線 $y = \sqrt{3}x$ の傾き</div>
+                <div class="text-sm font-bold text-emerald-700 mt-0.5">$\sqrt{3} \approx 1.7321$</div>
+              </div>
+            </div>
+
+            <!-- Collapsible Derivation -->
+            <div class="border border-slate-200 rounded-lg overflow-hidden">
+              <button type="button" data-acc="acc-2" class="acc-toggle w-full px-3 py-2.5 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-xs font-semibold text-slate-800 transition">
+                <span>和積の公式を用いた平行条件の計算過程を開く</span>
+                <span class="acc-icon text-slate-500">▼</span>
+              </button>
+              <div id="acc-2" class="hidden p-3 bg-white border-t border-slate-200 text-xs space-y-2 text-slate-800 overflow-x-auto">
+                <div>1. 速度ベクトル $\vec{v} = \left(\frac{dx}{dt},\; \frac{dy}{dt}\right)$ に和積の公式を適用します：</div>
+                <div>
+                  $$\vec{v} = (-\sin t - \sin 3t,\; \cos t + \cos 3t) = (-2\sin 2t \cos t,\; 2\cos 2t \cos t) = 2\cos t\,(-\sin 2t,\; \cos 2t)$$
+                </div>
+                <div>
+                  2. $0 < t < \frac{\pi}{2}$ のとき $\cos t > 0$ より $\vec{v} \neq \vec{0}$。直線 $y = \sqrt{3}x$（法線ベクトル $(\sqrt{3}, -1)$）と平行になる条件は：
+                </div>
+                <div>
+                  $$\sqrt{3}(-\sin 2t) - 1 \cdot \cos 2t = 0 \iff \cos 2t = -\sqrt{3}\sin 2t \iff \tan 2t = -\frac{1}{\sqrt{3}}$$
+                </div>
+                <div class="pt-1 border-t border-slate-200 font-semibold text-emerald-800">
+                  3. $0 < t < \frac{\pi}{2}$ より $0 < 2t < \pi$ であるから、$2t = \frac{5\pi}{6}$ すなわち $t = \frac{5\pi}{12}$
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- =========================================================
+               TASK 3: Minimum Magnitude of Acceleration (0 <= t <= 2pi)
+               ========================================================= -->
+          <div id="tab-3" class="tab-panel hidden p-3.5 flex flex-col gap-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">課題3：$0 \leqq t \leqq 2\pi$ における $|\vec{\alpha}|$ の最小値</h2>
+                <p class="text-xs text-slate-600 mt-0.5">加速度ベクトル $\vec{\alpha}$ の大きさ $|\vec{\alpha}|$ の変化をグラフで調べます。</p>
+              </div>
+              <div class="flex gap-1.5 shrink-0">
+                <button type="button" id="jump-pi2-btn" class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700">
+                  $t=\frac{\pi}{2}$
+                </button>
+                <button type="button" id="jump-3pi2-btn" class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700">
+                  $t=\frac{3\pi}{2}$
+                </button>
+              </div>
+            </div>
+
+            <!-- Synchronized Graph: |alpha| vs t -->
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-medium text-slate-700">$|\vec{\alpha}| = \sqrt{10 + 6\cos 2t}$ のグラフ ($0 \leqq t \leqq 2\pi$)</span>
+                <span id="tab3-live-alpha" class="font-bold text-rose-700 tabular-nums">$|\vec{\alpha}| = 4.0000$</span>
+              </div>
+              <div class="w-full h-40 border border-slate-200 rounded-lg bg-white overflow-hidden">
+                <canvas id="accel-canvas" class="block w-full h-full touch-none"></canvas>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-1">
+                ※ グラフ上をドラッグ・タップして、最小値 $2$ をとる瞬間（$t = \frac{\pi}{2}, \frac{3\pi}{2}$）を確かめられます。
+              </div>
+            </div>
+
+            <!-- Collapsible Derivation -->
+            <div class="border border-slate-200 rounded-lg overflow-hidden">
+              <button type="button" data-acc="acc-3" class="acc-toggle w-full px-3 py-2.5 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-xs font-semibold text-slate-800 transition">
+                <span>$|\vec{\alpha}|^2$ の展開と最小値の解説を開く</span>
+                <span class="acc-icon text-slate-500">▼</span>
+              </button>
+              <div id="acc-3" class="hidden p-3 bg-white border-t border-slate-200 text-xs space-y-2 text-slate-800 overflow-x-auto">
+                <div>1. 加速度ベクトル $\vec{\alpha} = \left(\frac{d^2x}{dt^2},\; \frac{d^2y}{dt^2}\right) = (-\cos t - 3\cos 3t,\; -\sin t - 3\sin 3t)$ より：</div>
+                <div>
+                  $$|\vec{\alpha}|^2 = (\cos t + 3\cos 3t)^2 + (\sin t + 3\sin 3t)^2$$
+                  $$= (\cos^2 t + \sin^2 t) + 9(\cos^2 3t + \sin^2 3t) + 6(\cos 3t \cos t + \sin 3t \sin t)$$
+                  $$= 1 + 9 + 6\cos(3t - t) = 10 + 6\cos 2t$$
+                </div>
+                <div class="pt-1 border-t border-slate-200 font-semibold text-rose-800">
+                  2. $0 \leqq t \leqq 2\pi$ より $0 \leqq 2t \leqq 4\pi$。$\cos 2t = -1$ のとき $|\vec{\alpha}|^2$ は最小値 $10 - 6 = 4$ をとる。<br />
+                  $|\vec{\alpha}| \geqq 0$ より、最小値は $|\vec{\alpha}| = 2$（時刻 $t = \frac{\pi}{2},\, \frac{3\pi}{2}$）
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- =========================================================
+               TASK 4: Arc Length from t = 0 to t = pi
+               ========================================================= -->
+          <div id="tab-4" class="tab-panel hidden p-3.5 flex flex-col gap-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">課題4：$t=0$ から $t=\pi$ までに通過する道のりの長さ</h2>
+                <p class="text-xs text-slate-600 mt-0.5">速さ $|\vec{v}|$ の定積分（グラフの面積）が通過した道のりに対応します。</p>
+              </div>
+              <button type="button" id="jump-pi-btn" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">
+                $t=\pi$ へ移動
+              </button>
+            </div>
+
+            <!-- Synchronized Graph: Speed |v| vs t (Area = Arc Length) -->
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-medium text-slate-700">速さ $|\vec{v}| = 2|\cos t|$ のグラフ（塗りつぶし面積 = 道のり $L(t)$）</span>
+                <span id="tab4-live-area" class="font-bold text-slate-900 tabular-nums">$L(0) = 0.0000$</span>
+              </div>
+              <div class="w-full h-40 border border-slate-200 rounded-lg bg-white overflow-hidden">
+                <canvas id="speed-canvas" class="block w-full h-full touch-none"></canvas>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-1">
+                ※ グラフ上を直接ドラッグ・タップしても時刻 $t$ を動かせます。$t=\frac{\pi}{2}$ で一瞬速さが $0$（曲線の尖点）になります。
+              </div>
+            </div>
+
+            <!-- Collapsible Derivation -->
+            <div class="border border-slate-200 rounded-lg overflow-hidden">
+              <button type="button" data-acc="acc-4" class="acc-toggle w-full px-3 py-2.5 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-xs font-semibold text-slate-800 transition">
+                <span>速さ $|\vec{v}|$ の変形と定積分の計算過程を開く</span>
+                <span class="acc-icon text-slate-500">▼</span>
+              </button>
+              <div id="acc-4" class="hidden p-3 bg-white border-t border-slate-200 text-xs space-y-2 text-slate-800 overflow-x-auto">
+                <div>1. 速さ $|\vec{v}|$ を計算します：</div>
+                <div>
+                  $$|\vec{v}| = \sqrt{(-\sin t - \sin 3t)^2 + (\cos t + \cos 3t)^2} = \sqrt{2 + 2(\cos 3t \cos t + \sin 3t \sin t)}$$
+                  $$= \sqrt{2 + 2\cos 2t} = \sqrt{4\cos^2 t} = 2|\cos t|$$
+                </div>
+                <div class="pt-1 border-t border-slate-200 font-semibold text-slate-900">
+                  2. $0 \leqq t \leqq \pi$ で絶対値を外して積分すると、求める道のり $L$ は：
+                  $$L = \int_{0}^{\pi} 2|\cos t|\,dt = \int_{0}^{\frac{\pi}{2}} 2\cos t\,dt + \int_{\frac{\pi}{2}}^{\pi} (-2\cos t)\,dt = \Big[2\sin t\Big]_{0}^{\frac{\pi}{2}} + \Big[-2\sin t\Big]_{\frac{\pi}{2}}^{\pi} = 2 + 2 = 4$$
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 数学III 媒介変数表示と速度・加速度シミュレーション
+     * x(t) = cos(t) + (1/3)cos(3t)
+     * y(t) = sin(t) + (1/3)sin(3t)
+     */
+    (function () {
+      const TWO_PI = Math.PI * 2;
+      const SQRT3 = Math.sqrt(3);
+      const Y_MAX = (2 * Math.SQRT2) / 3;
+
+      // Application State
+      const state = {
+        t: 0,
+        playing: false,
+        lastTimestamp: null,
+        showV: true,
+        showA: true,
+        showLine: true,
+        vecScale: 0.35,
+        activeTab: 'tab-1'
+      };
+
+      // DOM Elements
+      const mainCanvas = document.getElementById('main-canvas');
+      const yCanvas = document.getElementById('y-canvas');
+      const accelCanvas = document.getElementById('accel-canvas');
+      const speedCanvas = document.getElementById('speed-canvas');
+
+      const tSlider = document.getElementById('t-slider');
+      const playBtn = document.getElementById('play-btn');
+      const resetBtn = document.getElementById('reset-btn');
+      const tPiDisplay = document.getElementById('t-pi-display');
+      const tDecDisplay = document.getElementById('t-dec-display');
+      const parallelBadge = document.getElementById('parallel-badge');
+      const yExtremaBadge = document.getElementById('y-extrema-badge');
+
+      // Readout Elements
+      const valPos = document.getElementById('val-pos');
+      const valDist = document.getElementById('val-dist');
+      const valSpeed = document.getElementById('val-speed');
+      const valAccel = document.getElementById('val-accel');
+      const valVVec = document.getElementById('val-v-vec');
+      const valAVec = document.getElementById('val-a-vec');
+      const tab1LiveY = document.getElementById('tab1-live-y');
+      const tab2Slope = document.getElementById('tab2-slope');
+      const tab3LiveAlpha = document.getElementById('tab3-live-alpha');
+      const tab4LiveArea = document.getElementById('tab4-live-area');
+
+      // Exact Mathematical Functions
+      function getPosition(t) {
+        return {
+          x: Math.cos(t) + (1 / 3) * Math.cos(3 * t),
+          y: Math.sin(t) + (1 / 3) * Math.sin(3 * t)
+        };
+      }
+
+      function getVelocity(t) {
+        return {
+          vx: -Math.sin(t) - Math.sin(3 * t),
+          vy: Math.cos(t) + Math.cos(3 * t)
+        };
+      }
+
+      function getAcceleration(t) {
+        return {
+          ax: -Math.cos(t) - 3 * Math.cos(3 * t),
+          ay: -Math.sin(t) - 3 * Math.sin(3 * t)
+        };
+      }
+
+      function getSpeed(t) {
+        return 2 * Math.abs(Math.cos(t));
+      }
+
+      function getAccelMag(t) {
+        return Math.sqrt(Math.max(0, 10 + 6 * Math.cos(2 * t)));
+      }
+
+      function getArcLength(t) {
+        if (t <= 0) return 0;
+        const fullTurns = Math.floor(t / TWO_PI);
+        const rem = t - fullTurns * TWO_PI;
+        let len = fullTurns * 8;
+
+        if (rem <= Math.PI / 2) {
+          len += 2 * Math.sin(rem);
+        } else if (rem <= (3 * Math.PI) / 2) {
+          len += 2 + 2 * (1 - Math.sin(rem));
+        } else {
+          len += 6 + 2 * (Math.sin(rem) + 1);
+        }
+        return len;
+      }
+
+      function formatPi(t) {
+        if (Math.abs(t) < 1e-4) return '0';
+        const ratio = t / Math.PI;
+        const denominators = [1, 2, 3, 4, 6, 12];
+        for (const d of denominators) {
+          const n = Math.round(ratio * d);
+          if (Math.abs(ratio - n / d) < 0.0025) {
+            if (n === 0) return '0';
+            if (d === 1) return n === 1 ? 'π' : `${n}π`;
+            const sign = n < 0 ? '-' : '';
+            const absN = Math.abs(n);
+            return `${sign}${absN === 1 ? '' : absN}π/${d}`;
+          }
+        }
+        return `${ratio.toFixed(3)}π`;
+      }
+
+      // High-DPI Canvas Setup Helper
+      function setupCanvas(canvas) {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        const w = Math.max(10, Math.floor(rect.width));
+        const h = Math.max(10, Math.floor(rect.height));
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+
+      function drawArrow(ctx, x1, y1, x2, y2, color, lineWidth = 2.2) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 1.5) return;
+
+        const angle = Math.atan2(dy, dx);
+        const headLen = Math.min(10, Math.max(6, len * 0.25));
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.lineCap = 'round';
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(
+          x2 - headLen * Math.cos(angle - Math.PI / 6),
+          y2 - headLen * Math.sin(angle - Math.PI / 6)
+        );
+        ctx.lineTo(
+          x2 - headLen * Math.cos(angle + Math.PI / 6),
+          y2 - headLen * Math.sin(angle + Math.PI / 6)
+        );
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Render Main Coordinate Plane Canvas
+      function drawMainCanvas() {
+        const { ctx, w, h } = setupCanvas(mainCanvas);
+        ctx.clearRect(0, 0, w, h);
+
+        const domainRadius = 1.85;
+        const scale = Math.min(w, h) / (2 * domainRadius);
+        const cx = w / 2;
+        const cy = h / 2;
+
+        const toPx = (x, y) => ({
+          px: cx + x * scale,
+          py: cy - y * scale
+        });
+
+        // Grid lines
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.lineWidth = 1;
+        for (let g = -1.5; g <= 1.5; g += 0.5) {
+          if (Math.abs(g) < 1e-6) continue;
+          const p1 = toPx(g, -domainRadius);
+          const p2 = toPx(g, domainRadius);
+          ctx.beginPath();
+          ctx.moveTo(p1.px, p1.py);
+          ctx.lineTo(p2.px, p2.py);
+          ctx.stroke();
+
+          const q1 = toPx(-domainRadius, g);
+          const q2 = toPx(domainRadius, g);
+          ctx.beginPath();
+          ctx.moveTo(q1.px, q1.py);
+          ctx.lineTo(q2.px, q2.py);
+          ctx.stroke();
+        }
+
+        // Horizontal bounds y = +/- 2sqrt(2)/3 when Task 1 is active
+        if (state.activeTab === 'tab-1') {
+          ctx.save();
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([4, 4]);
+          [Y_MAX, -Y_MAX].forEach((yb) => {
+            const left = toPx(-1.55, yb);
+            const right = toPx(1.55, yb);
+            ctx.beginPath();
+            ctx.moveTo(left.px, left.py);
+            ctx.lineTo(right.px, right.py);
+            ctx.stroke();
+          });
+          ctx.fillStyle = '#475569';
+          ctx.font = '10px Inter, sans-serif';
+          const topLbl = toPx(0.85, Y_MAX);
+          const botLbl = toPx(0.85, -Y_MAX);
+          ctx.fillText('y = 2√2/3', topLbl.px, topLbl.py - 4);
+          ctx.fillText('y = -2√2/3', botLbl.px, botLbl.py + 11);
+          ctx.restore();
+        }
+
+        // Coordinate axes
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(12, cy);
+        ctx.lineTo(w - 12, cy);
+        ctx.moveTo(cx, 12);
+        ctx.lineTo(cx, h - 12);
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px Inter, sans-serif';
+        ctx.fillText('x', w - 18, cy - 6);
+        ctx.fillText('y', cx + 7, 18);
+        ctx.fillText('O', cx - 13, cy + 13);
+
+        [1, -1].forEach((val) => {
+          const tx = toPx(val, 0);
+          ctx.beginPath();
+          ctx.moveTo(tx.px, cy - 3);
+          ctx.lineTo(tx.px, cy + 3);
+          ctx.stroke();
+          ctx.fillText(String(val), tx.px - 6, cy + 14);
+
+          const ty = toPx(0, val);
+          ctx.beginPath();
+          ctx.moveTo(cx - 3, ty.py);
+          ctx.lineTo(cx + 3, ty.py);
+          ctx.stroke();
+          ctx.fillText(String(val), cx + 6, ty.py + 4);
+        });
+
+        // Auxiliary line y = sqrt(3) x
+        if (state.showLine) {
+          ctx.save();
+          ctx.strokeStyle = '#059669';
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([5, 5]);
+          const xBound = domainRadius / SQRT3;
+          const l1 = toPx(-xBound, -domainRadius);
+          const l2 = toPx(xBound, domainRadius);
+          ctx.beginPath();
+          ctx.moveTo(l1.px, l1.py);
+          ctx.lineTo(l2.px, l2.py);
+          ctx.stroke();
+
+          ctx.fillStyle = '#059669';
+          ctx.font = '600 11px Inter, sans-serif';
+          const labelPt = toPx(0.92, 0.92 * SQRT3);
+          ctx.fillText('y = √3 x', labelPt.px + 6, labelPt.py + 4);
+          ctx.restore();
+        }
+
+        // Full curve (0 <= t <= 2pi)
+        const steps = 360;
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.75;
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const u = (i / steps) * TWO_PI;
+          const pt = getPosition(u);
+          const { px, py } = toPx(pt.x, pt.y);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // Cusp points
+        [Math.PI / 2, (3 * Math.PI) / 2].forEach((tc) => {
+          const cp = getPosition(tc);
+          const { px, py } = toPx(cp.x, cp.y);
+          ctx.fillStyle = '#94a3b8';
+          ctx.beginPath();
+          ctx.arc(px, py, 2.5, 0, TWO_PI);
+          ctx.fill();
+        });
+
+        // Traversed path (0 -> t)
+        if (state.t > 0) {
+          const activeSteps = Math.max(2, Math.ceil((state.t / TWO_PI) * steps));
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          for (let i = 0; i <= activeSteps; i++) {
+            const u = (i / activeSteps) * state.t;
+            const pt = getPosition(u);
+            const { px, py } = toPx(pt.x, pt.y);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+
+        // Start point marker (t = 0)
+        const p0 = toPx(4 / 3, 0);
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(p0.px, p0.py, 3.5, 0, TWO_PI);
+        ctx.fill();
+        ctx.stroke();
+
+        // Current Point P & Vectors
+        const pos = getPosition(state.t);
+        const vel = getVelocity(state.t);
+        const acc = getAcceleration(state.t);
+        const pPx = toPx(pos.x, pos.y);
+
+        if (state.showV) {
+          const vEnd = toPx(
+            pos.x + vel.vx * state.vecScale,
+            pos.y + vel.vy * state.vecScale
+          );
+          drawArrow(ctx, pPx.px, pPx.py, vEnd.px, vEnd.py, '#2563eb', 2.4);
+          if (Math.hypot(vel.vx, vel.vy) > 0.08) {
+            ctx.fillStyle = '#1d4ed8';
+            ctx.font = '700 12px Inter, sans-serif';
+            ctx.fillText('v', vEnd.px + 5, vEnd.py - 4);
+          }
+        }
+
+        if (state.showA) {
+          const aEnd = toPx(
+            pos.x + acc.ax * state.vecScale,
+            pos.y + acc.ay * state.vecScale
+          );
+          drawArrow(ctx, pPx.px, pPx.py, aEnd.px, aEnd.py, '#e11d48', 2.4);
+          ctx.fillStyle = '#be123c';
+          ctx.font = '700 12px Inter, sans-serif';
+          ctx.fillText('α', aEnd.px + 5, aEnd.py + 10);
+        }
+
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(pPx.px, pPx.py, 5.5, 0, TWO_PI);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 12px Inter, sans-serif';
+        ctx.fillText('P', pPx.px + 8, pPx.py - 8);
+      }
+
+      // Render Task 1 Graph: y(t) = sin(t) + (1/3)sin(3t) over [0, 2pi]
+      function drawYCanvas() {
+        if (state.activeTab !== 'tab-1') return;
+        const { ctx, w, h } = setupCanvas(yCanvas);
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 32;
+        const padR = 14;
+        const padT = 14;
+        const padB = 22;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+        const maxAbsY = 1.15;
+
+        const toX = (u) => padL + (u / TWO_PI) * plotW;
+        const toY = (val) => padT + plotH / 2 - (val / maxAbsY) * (plotH / 2);
+
+        // Horizontal dashed lines at +/- 2sqrt(2)/3
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        [Y_MAX, -Y_MAX].forEach((yv) => {
+          const y = toY(yv);
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + plotW, y);
+          ctx.stroke();
+        });
+        ctx.setLineDash([]);
+
+        // Axes (t-axis at y=0, y-axis at t=0)
+        ctx.strokeStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, padT + plotH);
+        ctx.moveTo(padL, toY(0));
+        ctx.lineTo(padL + plotW, toY(0));
+        ctx.stroke();
+
+        // Curve y(t)
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        const steps = 260;
+        for (let i = 0; i <= steps; i++) {
+          const u = (i / steps) * TWO_PI;
+          const x = toX(u);
+          const y = toY(getPosition(u).y);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Extrema dots at pi/4, 3pi/4, 5pi/4, 7pi/4
+        [Math.PI / 4, (3 * Math.PI) / 4, (5 * Math.PI) / 4, (7 * Math.PI) / 4].forEach((te) => {
+          const ye = getPosition(te).y;
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(toX(te), toY(ye), 3, 0, TWO_PI);
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        // Current Marker
+        const curX = toX(state.t);
+        const curY = toY(getPosition(state.t).y);
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(curX, padT);
+        ctx.lineTo(curX, padT + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(curX, curY, 4.5, 0, TWO_PI);
+        ctx.fill();
+
+        // Labels
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.fillText('0.94', 4, toY(Y_MAX) + 3);
+        ctx.fillText('0', 18, toY(0) + 3);
+        ctx.fillText('-0.94', 2, toY(-Y_MAX) + 3);
+
+        ctx.fillText('0', padL - 3, padT + plotH + 12);
+        ctx.fillText('π/2', toX(Math.PI / 2) - 8, padT + plotH + 12);
+        ctx.fillText('π', toX(Math.PI) - 4, padT + plotH + 12);
+        ctx.fillText('3π/2', toX((3 * Math.PI) / 2) - 10, padT + plotH + 12);
+        ctx.fillText('2π', toX(TWO_PI) - 10, padT + plotH + 12);
+      }
+
+      // Render Task 3 Graph: Acceleration Magnitude |alpha| over [0, 2pi]
+      function drawAccelCanvas() {
+        if (state.activeTab !== 'tab-3') return;
+        const { ctx, w, h } = setupCanvas(accelCanvas);
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 28;
+        const padR = 14;
+        const padT = 14;
+        const padB = 22;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+        const maxY = 4.4;
+
+        const toX = (u) => padL + (u / TWO_PI) * plotW;
+        const toY = (val) => padT + plotH - (val / maxY) * plotH;
+
+        ctx.strokeStyle = '#fecdd3';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        const yMinLine = toY(2);
+        ctx.beginPath();
+        ctx.moveTo(padL, yMinLine);
+        ctx.lineTo(padL + plotW, yMinLine);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.strokeStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, padT + plotH);
+        ctx.lineTo(padL + plotW, padT + plotH);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#e11d48';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        const steps = 240;
+        for (let i = 0; i <= steps; i++) {
+          const u = (i / steps) * TWO_PI;
+          const x = toX(u);
+          const y = toY(getAccelMag(u));
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        [Math.PI / 2, (3 * Math.PI) / 2].forEach((tm) => {
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#e11d48';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(toX(tm), toY(2), 3.5, 0, TWO_PI);
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        const curX = toX(state.t);
+        const curY = toY(getAccelMag(state.t));
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(curX, padT);
+        ctx.lineTo(curX, padT + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(curX, curY, 4.5, 0, TWO_PI);
+        ctx.fill();
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.fillText('2', padL - 14, toY(2) + 3);
+        ctx.fillText('4', padL - 14, toY(4) + 3);
+        ctx.fillText('0', padL - 4, padT + plotH + 12);
+        ctx.fillText('π/2', toX(Math.PI / 2) - 8, padT + plotH + 12);
+        ctx.fillText('π', toX(Math.PI) - 4, padT + plotH + 12);
+        ctx.fillText('3π/2', toX((3 * Math.PI) / 2) - 10, padT + plotH + 12);
+        ctx.fillText('2π', toX(TWO_PI) - 10, padT + plotH + 12);
+      }
+
+      // Render Task 4 Graph: Speed |v| = 2|cos t| over [0, pi] (or up to 2pi if t > pi)
+      function drawSpeedCanvas() {
+        if (state.activeTab !== 'tab-4') return;
+        const { ctx, w, h } = setupCanvas(speedCanvas);
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 28;
+        const padR = 14;
+        const padT = 14;
+        const padB = 22;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+
+        const maxT = state.t > Math.PI ? TWO_PI : Math.PI;
+        const maxY = 2.2;
+
+        const toX = (u) => padL + (u / maxT) * plotW;
+        const toY = (val) => padT + plotH - (val / maxY) * plotH;
+
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        [1, 2].forEach((yv) => {
+          const y = toY(yv);
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + plotW, y);
+          ctx.stroke();
+        });
+
+        ctx.strokeStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, padT + plotH);
+        ctx.lineTo(padL + plotW, padT + plotH);
+        ctx.stroke();
+
+        const clampedT = Math.min(state.t, maxT);
+        if (clampedT > 0) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.12)';
+          ctx.beginPath();
+          ctx.moveTo(toX(0), toY(0));
+          const steps = 160;
+          for (let i = 0; i <= steps; i++) {
+            const u = (i / steps) * clampedT;
+            ctx.lineTo(toX(u), toY(getSpeed(u)));
+          }
+          ctx.lineTo(toX(clampedT), toY(0));
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        const totalSteps = 200;
+        for (let i = 0; i <= totalSteps; i++) {
+          const u = (i / totalSteps) * maxT;
+          const x = toX(u);
+          const y = toY(getSpeed(u));
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        const curX = toX(clampedT);
+        const curY = toY(getSpeed(clampedT));
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(curX, padT);
+        ctx.lineTo(curX, padT + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(curX, curY, 4.5, 0, TWO_PI);
+        ctx.fill();
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.fillText('0', padL - 10, padT + plotH + 12);
+        ctx.fillText('2', padL - 14, toY(2) + 3);
+        ctx.fillText('π/2', toX(Math.PI / 2) - 8, padT + plotH + 12);
+        ctx.fillText('π', toX(Math.PI) - 4, padT + plotH + 12);
+        if (maxT > Math.PI + 0.1) {
+          ctx.fillText('2π', toX(TWO_PI) - 10, padT + plotH + 12);
+        }
+      }
+
+      // Update All UI Values and Canvases
+      function updateUI() {
+        const t = state.t;
+        tSlider.value = t;
+
+        const piStr = formatPi(t);
+        tPiDisplay.textContent = piStr;
+        tDecDisplay.textContent = `(${t.toFixed(3)})`;
+
+        const pos = getPosition(t);
+        const vel = getVelocity(t);
+        const acc = getAcceleration(t);
+        const speed = getSpeed(t);
+        const accelMag = getAccelMag(t);
+        const dist = getArcLength(t);
+
+        valPos.textContent = `(${pos.x.toFixed(3)}, ${pos.y.toFixed(3)})`;
+        valDist.textContent = dist.toFixed(4);
+        valSpeed.textContent = speed.toFixed(4);
+        valAccel.textContent = accelMag.toFixed(4);
+
+        valVVec.textContent = `(${vel.vx.toFixed(3)}, ${vel.vy.toFixed(3)})`;
+        valAVec.textContent = `(${acc.ax.toFixed(3)}, ${acc.ay.toFixed(3)})`;
+
+        tab1LiveY.textContent = `y(${piStr}) = ${pos.y.toFixed(4)}`;
+        tab3LiveAlpha.textContent = `|α| = ${accelMag.toFixed(4)}`;
+        tab4LiveArea.textContent = `L(${piStr}) = ${dist.toFixed(4)}`;
+
+        // Task 2 Slope & Parallel Check
+        if (Math.abs(vel.vx) < 1e-4) {
+          tab2Slope.textContent = '∞ (y軸に平行)';
+        } else {
+          const slope = vel.vy / vel.vx;
+          tab2Slope.textContent = slope.toFixed(4);
+        }
+
+        const crossErr = Math.abs(SQRT3 * vel.vx - vel.vy);
+        if (speed > 0.05 && crossErr < 0.025) {
+          parallelBadge.classList.remove('hidden');
+        } else {
+          parallelBadge.classList.add('hidden');
+        }
+
+        // Task 1 Extrema badge check (|y| close to 2sqrt(2)/3)
+        if (Math.abs(Math.abs(pos.y) - Y_MAX) < 0.002) {
+          yExtremaBadge.classList.remove('hidden');
+        } else {
+          yExtremaBadge.classList.add('hidden');
+        }
+
+        drawMainCanvas();
+        drawYCanvas();
+        drawAccelCanvas();
+        drawSpeedCanvas();
+      }
+
+      function setTime(newT) {
+        state.t = Math.max(0, Math.min(TWO_PI, newT));
+        updateUI();
+      }
+
+      // Animation Loop
+      function animate(timestamp) {
+        if (!state.playing) return;
+        if (state.lastTimestamp !== null) {
+          const dt = (timestamp - state.lastTimestamp) / 1000;
+          let nextT = state.t + dt * 0.85;
+          if (nextT >= TWO_PI) {
+            nextT = TWO_PI;
+            state.playing = false;
+            playBtn.textContent = '再生';
+          }
+          state.t = nextT;
+          updateUI();
+        }
+        state.lastTimestamp = timestamp;
+        if (state.playing) {
+          requestAnimationFrame(animate);
+        }
+      }
+
+      // Event Listeners: Slider & Playback
+      tSlider.addEventListener('input', (e) => {
+        state.playing = false;
+        playBtn.textContent = '再生';
+        setTime(parseFloat(e.target.value));
+      });
+
+      playBtn.addEventListener('click', () => {
+        if (state.playing) {
+          state.playing = false;
+          playBtn.textContent = '再生';
+        } else {
+          if (state.t >= TWO_PI - 0.001) {
+            state.t = 0;
+          }
+          state.playing = true;
+          state.lastTimestamp = null;
+          playBtn.textContent = '一時停止';
+          requestAnimationFrame(animate);
+        }
+      });
+
+      resetBtn.addEventListener('click', () => {
+        state.playing = false;
+        playBtn.textContent = '再生';
+        setTime(0);
+      });
+
+      // Preset Jump Buttons
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.playing = false;
+          playBtn.textContent = '再生';
+          setTime(parseFloat(btn.dataset.t));
+        });
+      });
+
+      // Task Specific Jump Buttons
+      document.getElementById('jump-ymax-btn').addEventListener('click', () => {
+        state.playing = false;
+        playBtn.textContent = '再生';
+        setTime(Math.PI / 4);
+      });
+
+      document.getElementById('jump-ymin-btn').addEventListener('click', () => {
+        state.playing = false;
+        playBtn.textContent = '再生';
+        setTime((5 * Math.PI) / 4);
+      });
+
+      document.getElementById('jump-parallel-btn').addEventListener('click', () => {
+        state.playing = false;
+        playBtn.textContent = '再生';
+        setTime((5 * Math.PI) / 12);
+      });
+
+      document.getElementById('jump-pi2-btn').addEventListener('click', () => {
+        state.playing = false;
+        playBtn.textContent = '再生';
+        setTime(Math.PI / 2);
+      });
+
+      document.getElementById('jump-3pi2-btn').addEventListener('click', () => {
+        state.playing = false;
+        playBtn.textContent = '再生';
+        setTime((3 * Math.PI) / 2);
+      });
+
+      document.getElementById('jump-pi-btn').addEventListener('click', () => {
+        state.playing = false;
+        playBtn.textContent = '再生';
+        setTime(Math.PI);
+      });
+
+      // Checkbox Visibility Controls
+      document.getElementById('chk-v').addEventListener('change', (e) => {
+        state.showV = e.target.checked;
+        drawMainCanvas();
+      });
+
+      document.getElementById('chk-a').addEventListener('change', (e) => {
+        state.showA = e.target.checked;
+        drawMainCanvas();
+      });
+
+      document.getElementById('chk-line').addEventListener('change', (e) => {
+        state.showLine = e.target.checked;
+        drawMainCanvas();
+      });
+
+      const scaleBtn = document.getElementById('toggle-vec-scale');
+      const scaleLabel = document.getElementById('vec-scale-label');
+      const scaleSteps = [0.25, 0.35, 0.5];
+      let scaleIdx = 1;
+      scaleBtn.addEventListener('click', () => {
+        scaleIdx = (scaleIdx + 1) % scaleSteps.length;
+        state.vecScale = scaleSteps[scaleIdx];
+        scaleLabel.textContent = `${state.vecScale.toFixed(2)}x`;
+        drawMainCanvas();
+      });
+
+      // 4-Task Tab Switching
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          state.activeTab = target;
+
+          document.querySelectorAll('.tab-btn').forEach((b) => {
+            const active = b.dataset.tab === target;
+            b.classList.toggle('border-slate-900', active);
+            b.classList.toggle('bg-white', active);
+            b.classList.toggle('text-slate-900', active);
+            b.classList.toggle('border-transparent', !active);
+            b.classList.toggle('text-slate-500', !active);
+          });
+
+          document.querySelectorAll('.tab-panel').forEach((panel) => {
+            panel.classList.toggle('hidden', panel.id !== target);
+          });
+
+          updateUI();
+        });
+      });
+
+      // Collapsible Explanation Accordions
+      document.querySelectorAll('.acc-toggle').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const panel = document.getElementById(btn.dataset.acc);
+          const icon = btn.querySelector('.acc-icon');
+          const willOpen = panel.classList.contains('hidden');
+          panel.classList.toggle('hidden', !willOpen);
+          if (icon) icon.textContent = willOpen ? '▲' : '▼';
+        });
+      });
+
+      // Interactive Scrubbing on Mini-Graphs
+      function attachGraphScrub(canvas, padL, getMaxDomain) {
+        let dragging = false;
+
+        const updateFromEvent = (clientX) => {
+          const rect = canvas.getBoundingClientRect();
+          const padR = 14;
+          const plotW = Math.max(10, rect.width - padL - padR);
+          const ratio = Math.max(0, Math.min(1, (clientX - rect.left - padL) / plotW));
+          state.playing = false;
+          playBtn.textContent = '再生';
+          setTime(ratio * getMaxDomain());
+        };
+
+        canvas.addEventListener('mousedown', (e) => {
+          dragging = true;
+          updateFromEvent(e.clientX);
+        });
+        window.addEventListener('mousemove', (e) => {
+          if (dragging) updateFromEvent(e.clientX);
+        });
+        window.addEventListener('mouseup', () => {
+          dragging = false;
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+          if (e.touches.length > 0) {
+            dragging = true;
+            updateFromEvent(e.touches[0].clientX);
+          }
+        }, { passive: true });
+        canvas.addEventListener('touchmove', (e) => {
+          if (dragging && e.touches.length > 0) {
+            updateFromEvent(e.touches[0].clientX);
+          }
+        }, { passive: true });
+        canvas.addEventListener('touchend', () => {
+          dragging = false;
+        });
+      }
+
+      attachGraphScrub(yCanvas, 32, () => TWO_PI);
+      attachGraphScrub(accelCanvas, 28, () => TWO_PI);
+      attachGraphScrub(speedCanvas, 28, () => (state.t > Math.PI ? TWO_PI : Math.PI));
+
+      // Render KaTeX & Initialize
+      window.addEventListener('load', () => {
+        if (window.renderMathInElement) {
+          renderMathInElement(document.body, {
+            delimiters: [
+              { left: '$$', right: '$$', display: true },
+              { left: '$', right: '$', display: false }
+            ],
+            throwOnError: false
+          });
+        }
+        updateUI();
+      });
+
+      window.addEventListener('resize', () => {
+        drawMainCanvas();
+        drawYCanvas();
+        drawAccelCanvas();
+        drawSpeedCanvas();
+      });
+    })();
+  </script>
+</body>
+</html>

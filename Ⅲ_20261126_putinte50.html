@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>置換積分 5秒で判定せよ | 数III</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- KaTeX CSS & JS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    :root {
+      --font-sans: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    html, body {
+      font-family: var(--font-sans);
+      background-color: #f8fafc;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+      height: 100dvh;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    /* KaTeX 微調整 */
+    .katex-display {
+      margin: 0 !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+    .katex {
+      font-size: 1.05em;
+    }
+    .integral-display .katex {
+      font-size: 1.35em;
+    }
+    @media (max-width: 640px) {
+      .integral-display .katex {
+        font-size: 1.18em;
+      }
+      .option-math .katex {
+        font-size: 0.96em;
+      }
+    }
+    /* スクロールバー非表示・スッキリ化 */
+    .custom-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center w-full h-[100dvh] bg-slate-50 text-slate-900">
+
+  <!-- メインコンテナ（スマホで1画面に収まり、PCでは中央カード表示） -->
+  <main id="app-container" class="w-full h-full sm:h-auto sm:max-h-[92dvh] sm:max-w-xl bg-white sm:border sm:border-slate-200 sm:rounded-2xl sm:shadow-sm flex flex-col justify-between overflow-hidden">
+
+    <!-- ==================== 1. スタート画面 ==================== -->
+    <section id="screen-start" class="flex flex-col justify-between h-full p-5 sm:p-8 overflow-y-auto custom-scroll">
+      <div>
+        <div class="inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold tracking-wider uppercase mb-4">
+          Mathematics III / Calculus
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 leading-snug">
+          置換積分<br>5秒で判定せよ
+        </h1>
+        <p class="mt-3 text-sm text-slate-600 leading-relaxed">
+          頻出の積分を見て、最適な置換を5秒以内に選択してください。一瞬で見抜く練習をしてみましょう。
+　　　　　（見慣れていると置換をしなくてもいいだろうと思うものも混ざっているが…）
+        </p>
+
+        <!-- 出題パターン概要 -->
+        <div class="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">収録問題（厳選50問）</span>
+            <button id="btn-open-ref" type="button" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 underline underline-offset-2 transition">
+              全50問一覧を見る
+            </button>
+          </div>
+          <div class="grid grid-cols-1 gap-1.5 text-xs text-slate-700">
+            <button type="button" data-cat="対数・指数関数系" class="cat-quick-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200/80 text-left transition">
+              <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>1. 対数・指数関数系</span>
+              <span class="text-[11px] text-slate-400">10問特訓 &rarr;</span>
+            </button>
+            <button type="button" data-cat="無理関数・一次式・分数系" class="cat-quick-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200/80 text-left transition">
+              <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>2. 無理関数・一次式・分数系</span>
+              <span class="text-[11px] text-slate-400">10問特訓 &rarr;</span>
+            </button>
+            <button type="button" data-cat="三角置換・平方完成系" class="cat-quick-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200/80 text-left transition">
+              <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>3. 三角置換・平方完成系</span>
+              <span class="text-[11px] text-slate-400">10問特訓 &rarr;</span>
+            </button>
+            <button type="button" data-cat="三角関数・微分形接触・ワイエルシュトラス" class="cat-quick-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200/80 text-left transition">
+              <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>4. 三角関数・微分形接触・半角置換</span>
+              <span class="text-[11px] text-slate-400">10問特訓 &rarr;</span>
+            </button>
+            <button type="button" data-cat="定積分の対称性・King Property・逆数置換" class="cat-quick-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200/80 text-left transition">
+              <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>5. 対称性・King Property・逆数置換</span>
+              <span class="text-[11px] text-slate-400">10問特訓 &rarr;</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- モード選択ボタン群 -->
+      <div class="mt-5 space-y-2">
+        <button id="btn-mode-random" type="button" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-semibold text-sm sm:text-base transition flex items-center justify-between">
+          <span>スピード10問アタック</span>
+          <span class="text-xs font-normal text-slate-300">全50問からランダム</span>
+        </button>
+
+        <button id="btn-mode-all" type="button" class="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-900 border border-slate-300 font-semibold text-sm sm:text-base transition flex items-center justify-between">
+          <span>全50問通し演習</span>
+          <span class="text-xs font-normal text-slate-500">網羅トレーニング</span>
+        </button>
+
+        <button id="btn-mode-review" type="button" disabled class="w-full py-3 px-4 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 font-semibold text-sm sm:text-base transition flex items-center justify-between cursor-not-allowed">
+          <span>苦手復習（間違えた問題）</span>
+          <span id="review-count-badge" class="text-xs font-medium px-2 py-0.5 rounded bg-slate-200 text-slate-500">0問</span>
+        </button>
+
+        <p class="text-[11px] text-center text-slate-400 pt-0.5">
+          PC操作：数字キー [1]〜[4] で解答、[Enter] / [Space] で次へ
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== 2. クイズ画面 ==================== -->
+    <section id="screen-quiz" class="hidden flex-col justify-between h-full p-4 sm:p-6">
+      <!-- ヘッダー＆タイマーバー -->
+      <div>
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500 mb-2">
+          <div class="flex items-center gap-2">
+            <button id="btn-quit" type="button" class="text-slate-400 hover:text-slate-700 py-1 pr-2 transition">中断</button>
+            <span class="text-slate-300">|</span>
+            <span id="quiz-progress" class="font-semibold text-slate-700">1 / 10</span>
+            <span id="quiz-category" class="hidden sm:inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px]">三角置換</span>
+          </div>
+          <div class="font-mono text-sm font-bold text-slate-800" id="timer-text">5.00s</div>
+        </div>
+
+        <!-- カウントダウンバー -->
+        <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="timer-bar" class="h-full bg-indigo-600 rounded-full w-full" style="transition: none;"></div>
+        </div>
+      </div>
+
+      <!-- 問題提示エリア -->
+      <div class="my-2 sm:my-4 flex-1 min-h-[108px] max-h-[165px] flex flex-col items-center justify-center rounded-xl bg-slate-50 border border-slate-200/90 px-3 py-3">
+        <div class="text-[11px] font-medium text-slate-400 mb-1.5">次の定積分・不定積分を求めるための適切な置換は？</div>
+        <div id="question-math" class="integral-display text-slate-900 flex items-center justify-center w-full overflow-x-auto py-1"></div>
+      </div>
+
+      <!-- 4択ボタンエリア -->
+      <div id="options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
+        <!-- JSで動的生成 -->
+      </div>
+
+      <!-- 解説エリア（解答後に展開・固定高さ内で完結） -->
+      <div id="feedback-box" class="mt-2.5 sm:mt-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3 sm:p-4 flex flex-col justify-between min-h-[124px]">
+        <div id="feedback-placeholder" class="h-full flex items-center justify-center text-xs text-slate-400">
+          5秒以内に最適な置換式を選択してください
+        </div>
+
+        <div id="feedback-content" class="hidden flex-col justify-between h-full">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span id="feedback-status" class="text-xs sm:text-sm font-bold tracking-tight">正解</span>
+              <span id="feedback-time" class="text-xs font-mono text-slate-500">1.42s</span>
+            </div>
+            <p id="feedback-explanation" class="text-xs sm:text-[13px] text-slate-700 leading-relaxed"></p>
+          </div>
+          <button id="btn-next" type="button" class="mt-2.5 w-full py-2.5 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white text-xs sm:text-sm font-semibold transition">
+            次の問題へ
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 結果画面 ==================== -->
+    <section id="screen-result" class="hidden flex-col justify-between h-full p-5 sm:p-8 overflow-hidden">
+      <div>
+        <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Result</div>
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">演習結果</h2>
+
+        <!-- スコアサマリー -->
+        <div class="mt-4 grid grid-cols-3 gap-2.5">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
+            <div class="text-[11px] text-slate-500 font-medium">スコア</div>
+            <div id="res-score" class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">8 / 10</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
+            <div class="text-[11px] text-slate-500 font-medium">正答率</div>
+            <div id="res-accuracy" class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">80%</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
+            <div class="text-[11px] text-slate-500 font-medium">平均解答時間</div>
+            <div id="res-avg-time" class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">2.15s</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 間違えた問題リスト -->
+      <div class="my-4 flex-1 flex flex-col min-h-0">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-600">間違えた問題・時間切れ一覧</span>
+          <span id="res-wrong-count" class="text-xs text-slate-400">2問</span>
+        </div>
+        <div id="res-wrong-list" class="flex-1 overflow-y-auto custom-scroll space-y-2 pr-1">
+          <!-- JSで動的生成 -->
+        </div>
+      </div>
+
+      <!-- アクションボタン -->
+      <div class="space-y-2 pt-2 border-t border-slate-100">
+        <button id="btn-result-review" type="button" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-sm transition">
+          間違えた問題だけを復習する
+        </button>
+        <button id="btn-result-home" type="button" class="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 border border-slate-300 font-semibold text-sm transition">
+          トップ画面へ戻る
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 4. 全50問リファレンス画面 ==================== -->
+    <section id="screen-reference" class="hidden flex-col justify-between h-full p-4 sm:p-6 overflow-hidden">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200 shrink-0">
+        <div>
+          <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Reference</div>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900">厳選50問 置換パターン一覧</h2>
+        </div>
+        <button id="btn-ref-back" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+          戻る
+        </button>
+      </div>
+
+      <!-- カテゴリフィルタ -->
+      <div id="ref-filter-bar" class="flex items-center gap-1.5 py-2.5 overflow-x-auto custom-scroll shrink-0">
+        <button type="button" data-filter="ALL" class="ref-filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-900 text-white shrink-0">すべて (50)</button>
+        <button type="button" data-filter="対数・指数関数系" class="ref-filter-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">1. 対数・指数</button>
+        <button type="button" data-filter="無理関数・一次式・分数系" class="ref-filter-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">2. 無理・分数</button>
+        <button type="button" data-filter="三角置換・平方完成系" class="ref-filter-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">3. 三角置換</button>
+        <button type="button" data-filter="三角関数・微分形接触・ワイエルシュトラス" class="ref-filter-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">4. 三角・半角</button>
+        <button type="button" data-filter="定積分の対称性・King Property・逆数置換" class="ref-filter-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">5. 対称性・King</button>
+      </div>
+
+      <!-- 一覧リスト -->
+      <div id="ref-list" class="flex-1 overflow-y-auto custom-scroll space-y-2 pr-1">
+        <!-- JSで動的生成 -->
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * 大学入試数学III 置換積分 厳選50問データベース（5カテゴリ × 各10問）
+     */
+    const QUESTIONS = [
+      // ==================== カテゴリ1: 対数・指数関数系（10問） ====================
+      {
+        id: 1,
+        category: "対数・指数関数系",
+        integral: "\\int \\frac{(\\log x)^2}{x}\\,dx",
+        options: ["t = \\log x", "t = \\frac{1}{x}", "t = (\\log x)^2", "x = e^{-t}"],
+        answer: 0,
+        explanation: "$(\\log x)' = \\frac{1}{x}$ が掛けられている微分形接触型なので、$t = \\log x$ とおくと $\\int t^2\\,dt$ に帰着します。"
+      },
+      {
+        id: 2,
+        category: "対数・指数関数系",
+        integral: "\\int \\frac{1}{x \\log x}\\,dx",
+        options: ["t = \\log x", "t = x \\log x", "t = \\frac{1}{x}", "x = \\frac{1}{t}"],
+        answer: 0,
+        explanation: "$\\frac{1}{x \\log x} = \\frac{1}{\\log x} \\cdot \\frac{1}{x}$ と見なせるため、$t = \\log x$ とおくと $\\int \\frac{1}{t}\\,dt = \\log|\\log x| + C$ となります。"
+      },
+      {
+        id: 3,
+        category: "対数・指数関数系",
+        integral: "\\int \\frac{1}{x \\{1 + (\\log x)^2\\}}\\,dx",
+        options: ["t = \\log x", "x = \\tan\\theta", "t = 1 + (\\log x)^2", "t = \\frac{1}{x}"],
+        answer: 0,
+        explanation: "$\\frac{1}{x}dx = dt$ を利用するためまず $t = \\log x$ とおくと、三角置換ができる標準形 $\\int \\frac{1}{1+t^2}\\,dt$ になります。"
+      },
+      {
+        id: 4,
+        category: "対数・指数関数系",
+        integral: "\\int \\frac{\\log(x+1)}{x+1}\\,dx",
+        options: ["t = \\log(x+1)", "t = x+1", "t = \\frac{1}{x+1}", "x = e^t"],
+        answer: 0,
+        explanation: "$\\{\\log(x+1)\\}' = \\frac{1}{x+1}$ が接触しているため、$t = \\log(x+1)$ とおくと $\\int t\\,dt$ と即座に計算できます。"
+      },
+      {
+        id: 5,
+        category: "対数・指数関数系",
+        integral: "\\int \\frac{1}{x \\sqrt{\\log x + 1}}\\,dx",
+        options: ["t = \\sqrt{\\log x + 1}", "t = \\frac{1}{x}", "x = \\tan\\theta", "t = x\\sqrt{\\log x}"],
+        answer: 0,
+        explanation: "根号内が $\\log x + 1$ で外に $\\frac{1}{x}$ があるため、根号ごと $t = \\sqrt{\\log x + 1}$ とおくと $2t\\,dt = \\frac{1}{x}dx$ で根号が消えます。"
+      },
+      {
+        id: 6,
+        category: "対数・指数関数系",
+        integral: "\\int \\frac{e^x}{e^x + 1}\\,dx",
+        options: ["t = e^x + 1", "t = e^{-x}", "t = \\log x", "x = \\log(t-1)"],
+        answer: 0,
+        explanation: "分母の微分 $(e^x + 1)' = e^x$ が分子にあるため、分母丸ごと $t = e^x + 1$ とおくと $\\log(e^x + 1) + C$ になります。"
+      },
+      {
+        id: 7,
+        category: "対数・指数関数系",
+        integral: "\\int \\frac{1}{e^x + e^{-x}}\\,dx",
+        options: ["t = e^x", "t = e^x + e^{-x}", "t = e^x - e^{-x}", "x = \\tan\\theta"],
+        answer: 0,
+        explanation: "分母分子に $e^x$ を掛けると $\\frac{e^x}{e^{2x}+1}$ となるため、$t = e^x$ とおくと $\\int \\frac{1}{t^2+1}\\,dt$ に帰着します。"
+      },
+      {
+        id: 8,
+        category: "対数・指数関数系",
+        integral: "\\int \\frac{e^{2x}}{\\sqrt{e^x + 1}}\\,dx",
+        options: ["t = \\sqrt{e^x + 1}", "t = e^{2x}", "t = \\frac{1}{\\sqrt{e^x+1}}", "x = \\log(\\sin\\theta)"],
+        answer: 0,
+        explanation: "$e^{2x}dx = e^x \\cdot e^x dx$ なので、$t = \\sqrt{e^x + 1}$（$t^2 = e^x + 1, 2t\\,dt = e^x dx$）とおくと $\\int 2(t^2-1)\\,dt$ になります。"
+      },
+      {
+        id: 9,
+        category: "対数・指数関数系",
+        integral: "\\int \\frac{1}{\\sqrt{e^x - 1}}\\,dx",
+        options: ["t = \\sqrt{e^x - 1}", "t = e^x", "x = \\tan\\theta", "t = e^{-x}"],
+        answer: 0,
+        explanation: "$t = \\sqrt{e^x - 1}$ とおくと $e^x = t^2 + 1$ より $dx = \\frac{2t}{t^2+1}dt$ となり、$\\int \\frac{2}{t^2+1}\\,dt$ に帰着します。"
+      },
+      {
+        id: 10,
+        category: "対数・指数関数系",
+        integral: "\\int \\frac{a^x}{1 + a^{2x}}\\,dx \\quad (a>0, a\\neq 1)",
+        options: ["t = a^x", "t = 1 + a^{2x}", "t = a^{2x}", "x = \\log_a(\\sin\\theta)"],
+        answer: 0,
+        explanation: "$(a^x)' = a^x \\log a$ なので、$t = a^x$ とおくと $\\frac{1}{\\log a}\\int \\frac{1}{1+t^2}\\,dt$ の形に整理できます。"
+      },
+
+      // ==================== カテゴリ2: 無理関数・一次式・分数系（10問） ====================
+      {
+        id: 11,
+        category: "無理関数・一次式・分数系",
+        integral: "\\int x\\sqrt{2x-1}\\,dx",
+        options: ["t = \\sqrt{2x-1}", "t = x^2", "x = \\frac{1}{2}\\sin\\theta", "t = \\frac{1}{\\sqrt{2x-1}}"],
+        answer: 0,
+        explanation: "根号内が一次式 $2x-1$ なので、$t = \\sqrt{2x-1}$ とおくと $x = \\frac{t^2+1}{2}$ となり多項式の積分に帰着します。"
+      },
+      {
+        id: 12,
+        category: "無理関数・一次式・分数系",
+        integral: "\\int \\frac{1}{x\\sqrt{x+1}}\\,dx",
+        options: ["t = \\sqrt{x+1}", "x = \\tan\\theta", "t = \\frac{1}{x}", "t = x\\sqrt{x+1}"],
+        answer: 0,
+        explanation: "根号内が一次式 $x+1$ のため、$t = \\sqrt{x+1}$ とおくと $\\int \\frac{2}{t^2-1}\\,dt$ となり部分分数分解へ繋がります。"
+      },
+      {
+        id: 13,
+        category: "無理関数・一次式・分数系",
+        integral: "\\int \\frac{1}{1+\\sqrt{x}}\\,dx",
+        options: ["t = \\sqrt{x}", "t = 1+x", "x = \\tan^2\\theta", "t = \\frac{1}{\\sqrt{x}}"],
+        answer: 0,
+        explanation: "$t = \\sqrt{x}$ とおくと $dx = 2t\\,dt$ となり、分数の有理式 $\\int \\frac{2t}{1+t}\\,dt$ として割り算で積分できます。"
+      },
+      {
+        id: 14,
+        category: "無理関数・一次式・分数系",
+        integral: "\\int \\frac{x}{\\sqrt[3]{x+1}}\\,dx",
+        options: ["t = \\sqrt[3]{x+1}", "t = x+1", "t = x^{1/3}", "x = \\tan^3\\theta"],
+        answer: 0,
+        explanation: "$n$ 乗根の内部が一次式であるため、$t = \\sqrt[3]{x+1}$ すなわち $t^3 = x+1$ とおくと根号が完全に外れます。"
+      },
+      {
+        id: 15,
+        category: "無理関数・一次式・分数系",
+        integral: "\\int \\frac{1}{\\sqrt{x^2+1}}\\,dx",
+        options: ["t = x + \\sqrt{x^2+1}", "x = \\sin\\theta", "t = x^2+1", "t = \\sqrt{x^2+1}"],
+        answer: 0,
+        explanation: "オイラー置換 $t = x + \\sqrt{x^2+1}$ を用いると $\\frac{dt}{dx} = \\frac{t}{\\sqrt{x^2+1}}$ より $\\int \\frac{1}{t}\\,dt$ へと一発で帰着します。"
+      },
+      {
+        id: 16,
+        category: "無理関数・一次式・分数系",
+        integral: "\\int \\frac{1}{x\\sqrt{x^2-1}}\\,dx \\quad (x>1)",
+        options: ["t = \\frac{1}{x}", "t = x^2-1", "x = \\sin\\theta", "t = \\sqrt{x^2-1}"],
+        answer: 0,
+        explanation: "逆数置換 $x = \\frac{1}{t}$（$t = \\frac{1}{x}$）とおくと $dx = -\\frac{1}{t^2}dt$ となり、$-\\int \\frac{1}{\\sqrt{1-t^2}}\\,dt$ に変換できます。"
+      },
+      {
+        id: 17,
+        category: "無理関数・一次式・分数系",
+        integral: "\\int \\frac{x^3}{(x^2+1)^2}\\,dx",
+        options: ["t = x^2+1", "x = \\tan\\theta", "t = x^3", "t = (x^2+1)^2"],
+        answer: 0,
+        explanation: "$x^3 dx = x^2 \\cdot x\\,dx$ と分解できるため、$t = x^2+1$ とおくと $\\frac{1}{2}\\int \\frac{t-1}{t^2}\\,dt$ として簡単に積分できます。"
+      },
+      {
+        id: 18,
+        category: "無理関数・一次式・分数系",
+        integral: "\\int \\frac{2x+3}{x^2+3x+5}\\,dx",
+        options: ["t = x^2+3x+5", "t = 2x+3", "x + \\frac{3}{2} = \\tan\\theta", "t = \\frac{1}{x}"],
+        answer: 0,
+        explanation: "分母の微分 $(x^2+3x+5)' = 2x+3$ が分子と完全一致しているため、$t = x^2+3x+5$ とおくと $\\log|x^2+3x+5|+C$ です。"
+      },
+      {
+        id: 19,
+        category: "無理関数・一次式・分数系",
+        integral: "\\int \\frac{x}{(x-1)^4}\\,dx",
+        options: ["t = x-1", "t = (x-1)^4", "t = \\frac{1}{x-1}", "x = \\tan\\theta"],
+        answer: 0,
+        explanation: "分母が一次式の累乗 $(x-1)^4$ なので、$t = x-1$ とおくと分子が $t+1$ になり項別に分けられます。"
+      },
+      {
+        id: 20,
+        category: "無理関数・一次式・分数系",
+        integral: "\\int \\frac{1}{(x^2+1)^2}\\,dx",
+        options: ["x = \\tan\\theta", "t = x^2+1", "x = \\sin\\theta", "t = \\frac{1}{x}"],
+        answer: 0,
+        explanation: "分子に $x$ がなく $(x^2+a^2)^n$ の形であるため、三角置換 $x = \\tan\\theta$ により $\\int \\cos^2\\theta\\,d\\theta$ へ持ち込みます。"
+      },
+
+      // ==================== カテゴリ3: 三角置換・平方完成系（10問） ====================
+      {
+        id: 21,
+        category: "三角置換・平方完成系",
+        integral: "\\int \\sqrt{a^2 - x^2}\\,dx \\quad (a>0)",
+        options: ["x = a\\sin\\theta", "x = a\\tan\\theta", "t = a^2 - x^2", "x = \\frac{a}{\\cos\\theta}"],
+        answer: 0,
+        explanation: "$\\sqrt{a^2 - x^2}$ の形は $1 - \\sin^2\\theta = \\cos^2\\theta$ で根号を外すため、$x = a\\sin\\theta$ とおきます。"
+      },
+      {
+        id: 22,
+        category: "三角置換・平方完成系",
+        integral: "\\int \\frac{1}{x^2 + a^2}\\,dx \\quad (a>0)",
+        options: ["x = a\\tan\\theta", "x = a\\sin\\theta", "t = x^2 + a^2", "x = a\\cos\\theta"],
+        answer: 0,
+        explanation: "$\\frac{1}{x^2 + a^2}$ の形は $1 + \\tan^2\\theta = \\frac{1}{\\cos^2\\theta}$ を利用するため、$x = a\\tan\\theta$ とおきます。"
+      },
+      {
+        id: 23,
+        category: "三角置換・平方完成系",
+        integral: "\\int \\frac{1}{\\sqrt{4 - x^2}}\\,dx",
+        options: ["x = 2\\sin\\theta", "x = 4\\sin\\theta", "x = 2\\tan\\theta", "t = 4 - x^2"],
+        answer: 0,
+        explanation: "$\\sqrt{2^2 - x^2}$ を分母に含むため、$x = 2\\sin\\theta$ とおくと $\\int 1\\,d\\theta$ となり逆三角関数に相当する結果を得ます。"
+      },
+      {
+        id: 24,
+        category: "三角置換・平方完成系",
+        integral: "\\int \\frac{1}{x^2 + 2x + 5}\\,dx",
+        options: ["x + 1 = 2\\tan\\theta", "x + 1 = \\tan\\theta", "t = x^2 + 2x + 5", "x + 1 = 2\\sin\\theta"],
+        answer: 0,
+        explanation: "分母を平方完成すると $(x+1)^2 + 2^2$ となるため、定数項 $4=2^2$ に合わせて $x + 1 = 2\\tan\\theta$ とおきます。"
+      },
+      {
+        id: 25,
+        category: "三角置換・平方完成系",
+        integral: "\\int \\sqrt{3 + 2x - x^2}\\,dx",
+        options: ["x - 1 = 2\\sin\\theta", "x - 1 = \\sin\\theta", "t = 3 + 2x - x^2", "x - 1 = 2\\tan\\theta"],
+        answer: 0,
+        explanation: "根号内を平方完成すると $4 - (x-1)^2 = 2^2 - (x-1)^2$ となるため、$x - 1 = 2\\sin\\theta$ とおきます。"
+      },
+      {
+        id: 26,
+        category: "三角置換・平方完成系",
+        integral: "\\int \\frac{1}{(x^2 + 4x + 5)^2}\\,dx",
+        options: ["x + 2 = \\tan\\theta", "x + 2 = 2\\tan\\theta", "t = x^2 + 4x + 5", "x + 2 = \\sin\\theta"],
+        answer: 0,
+        explanation: "分母を平方完成すると $\\{(x+2)^2 + 1\\}^2$ となるため、$x + 2 = \\tan\\theta$ とおくと $\\int \\cos^2\\theta\\,d\\theta$ になります。"
+      },
+      {
+        id: 27,
+        category: "三角置換・平方完成系",
+        integral: "\\int \\frac{x^2}{\\sqrt{1 - x^2}}\\,dx",
+        options: ["x = \\sin\\theta", "t = 1 - x^2", "x = \\tan\\theta", "t = x^2"],
+        answer: 0,
+        explanation: "分子の $x$ が偶数乗（$x^2$）であるため $t=1-x^2$ では根号が消えず、三角置換 $x = \\sin\\theta$ を選択します。"
+      },
+      {
+        id: 28,
+        category: "三角置換・平方完成系",
+        integral: "\\int \\frac{1}{x^2 \\sqrt{1 - x^2}}\\,dx",
+        options: ["x = \\sin\\theta", "t = 1 - x^2", "x = \\tan\\theta", "t = x^2"],
+        answer: 0,
+        explanation: "$x = \\sin\\theta$ とおくと $\\int \\frac{1}{\\sin^2\\theta}\\,d\\theta = -\\frac{1}{\\tan\\theta} + C$ と基本公式だけで積分できます。"
+      },
+      {
+        id: 29,
+        category: "三角置換・平方完成系",
+        integral: "\\int \\sqrt{\\frac{1-x}{1+x}}\\,dx",
+        options: ["x = \\cos 2\\theta", "x = \\tan\\theta", "t = 1+x", "t = 1-x^2"],
+        answer: 0,
+        explanation: "半角の公式 $\\frac{1-\\cos 2\\theta}{1+\\cos 2\\theta} = \\tan^2\\theta$ を利用するため、$x = \\cos 2\\theta$ とおくと根号が綺麗に外れます。"
+      },
+      {
+        id: 30,
+        category: "三角置換・平方完成系",
+        integral: "\\int \\frac{1}{\\sqrt{x(1-x)}}\\,dx",
+        options: ["x = \\sin^2\\theta", "x = \\sin\\theta", "x = \\tan^2\\theta", "t = x(1-x)"],
+        answer: 0,
+        explanation: "$x = \\sin^2\\theta$（$0 < \\theta < \\frac{\\pi}{2}$）とおくと $dx = 2\\sin\\theta\\cos\\theta\\,d\\theta$ となり、分母の $\\sin\\theta\\cos\\theta$ と約分されて $\\int 2\\,d\\theta$ になります。"
+      },
+
+      // ==================== カテゴリ4: 三角関数・微分形接触・ワイエルシュトラス（10問） ====================
+      {
+        id: 31,
+        category: "三角関数・微分形接触・ワイエルシュトラス",
+        integral: "\\int \\sin^3 x \\,dx",
+        options: ["t = \\cos x", "t = \\sin x", "t = \\tan\\frac{x}{2}", "t = \\sin^2 x"],
+        answer: 0,
+        explanation: "$\\sin^3 x = (1 - \\cos^2 x)\\sin x$ と変形し、$(\\cos x)' = -\\sin x$ を接触させるため $t = \\cos x$ とおきます。"
+      },
+      {
+        id: 32,
+        category: "三角関数・微分形接触・ワイエルシュトラス",
+        integral: "\\int \\cos^5 x \\,dx",
+        options: ["t = \\sin x", "t = \\cos x", "t = \\tan x", "t = \\cos^2 x"],
+        answer: 0,
+        explanation: "奇数乗の $\\cos^5 x = (1 - \\sin^2 x)^2 \\cos x$ より、$(\\sin x)' = \\cos x$ を利用するため $t = \\sin x$ とおきます。"
+      },
+      {
+        id: 33,
+        category: "三角関数・微分形接触・ワイエルシュトラス",
+        integral: "\\int \\tan x \\,dx",
+        options: ["t = \\cos x", "t = \\sin x", "t = \\tan x", "t = \\frac{1}{\\cos^2 x}"],
+        answer: 0,
+        explanation: "$\\tan x = \\frac{\\sin x}{\\cos x}$ と見ると分子が分母の微分形なので、$t = \\cos x$ とおくと $-\\log|\\cos x| + C$ になります。"
+      },
+      {
+        id: 34,
+        category: "三角関数・微分形接触・ワイエルシュトラス",
+        integral: "\\int \\frac{1}{\\cos x}\\,dx",
+        options: ["t = \\sin x", "t = \\cos x", "t = \\tan x", "t = \\cos^2 x"],
+        answer: 0,
+        explanation: "分母分子に $\\cos x$ を掛けて $\\frac{\\cos x}{1 - \\sin^2 x}$ と変形し、$t = \\sin x$ とおいて部分分数分解します。"
+      },
+      {
+        id: 35,
+        category: "三角関数・微分形接触・ワイエルシュトラス",
+        integral: "\\int \\frac{1}{\\sin x}\\,dx",
+        options: ["t = \\cos x", "t = \\sin x", "t = \\tan x", "t = \\sin^2 x"],
+        answer: 0,
+        explanation: "分母分子に $\\sin x$ を掛けて $\\frac{\\sin x}{1 - \\cos^2 x}$ と変形し、$t = \\cos x$ とおいて部分分数分解します。"
+      },
+      {
+        id: 36,
+        category: "三角関数・微分形接触・ワイエルシュトラス",
+        integral: "\\int \\frac{\\sin x}{\\cos^3 x}\\,dx",
+        options: ["t = \\cos x", "t = \\sin x", "t = \\tan x", "t = \\cos^3 x"],
+        answer: 0,
+        explanation: "$(\\cos x)' = -\\sin x$ が分子にあるため、$t = \\cos x$ とおくと $-\\int t^{-3}\\,dt$ としてべき乗の積分で処理できます。"
+      },
+      {
+        id: 37,
+        category: "三角関数・微分形接触・ワイエルシュトラス",
+        integral: "\\int \\frac{1}{1 + \\sin x + \\cos x}\\,dx",
+        options: ["t = \\tan\\frac{x}{2}", "t = \\sin x", "t = \\cos x", "t = \\tan x"],
+        answer: 0,
+        explanation: "$\\sin x, \\cos x$ の1次式の分数（有理式）は、ワイエルシュトラス置換 $t = \\tan\\frac{x}{2}$ で $t$ の分数式に変換できます。"
+      },
+      {
+        id: 38,
+        category: "三角関数・微分形接触・ワイエルシュトラス",
+        integral: "\\int \\frac{1}{2 + \\cos x}\\,dx",
+        options: ["t = \\tan\\frac{x}{2}", "t = \\cos x", "t = \\sin x", "t = \\tan x"],
+        answer: 0,
+        explanation: "$\\cos x = \\frac{1-t^2}{1+t^2}, dx = \\frac{2}{1+t^2}dt$ となる半角置換 $t = \\tan\\frac{x}{2}$ により $\\int \\frac{2}{t^2+3}\\,dt$ に帰着します。"
+      },
+      {
+        id: 39,
+        category: "三角関数・微分形接触・ワイエルシュトラス",
+        integral: "\\int \\frac{1}{\\sin^2 x + 2\\cos^2 x}\\,dx",
+        options: ["t = \\tan x", "t = \\sin x", "t = \\cos x", "t = \\tan\\frac{x}{2}"],
+        answer: 0,
+        explanation: "$\\sin^2 x, \\cos^2 x$ のみの同次式は分母分子を $\\cos^2 x$ で割ることで $t = \\tan x$ の有理式になります。"
+      },
+      {
+        id: 40,
+        category: "三角関数・微分形接触・ワイエルシュトラス",
+        integral: "\\int e^{\\sin x}\\cos x\\,dx",
+        options: ["t = \\sin x", "t = \\cos x", "t = e^{\\sin x}", "t = \\tan x"],
+        answer: 0,
+        explanation: "肩の $\\sin x$ の微分 $\\cos x$ が掛けられているため、$t = \\sin x$ とおくと $\\int e^t\\,dt = e^{\\sin x} + C$ です。"
+      },
+
+      // ==================== カテゴリ5: 定積分の対称性・King Property・逆数置換（10問） ====================
+      {
+        id: 41,
+        category: "定積分の対称性・King Property・逆数置換",
+        integral: "\\int_0^{\\frac{\\pi}{2}} \\frac{\\sin x}{\\sin x + \\cos x}\\,dx",
+        options: ["x = \\frac{\\pi}{2} - t", "t = \\sin x + \\cos x", "t = \\tan\\frac{x}{2}", "x = \\pi - t"],
+        answer: 0,
+        explanation: "区間 $[0, \\frac{\\pi}{2}]$ の King Property（$x = \\frac{\\pi}{2} - t$）を使うと分母不変で分子が $\\cos t$ になり、元の式と足して $1$ になります。"
+      },
+      {
+        id: 42,
+        category: "定積分の対称性・King Property・逆数置換",
+        integral: "\\int_0^{\\pi} \\frac{x \\sin x}{1 + \\cos^2 x}\\,dx",
+        options: ["x = \\pi - t", "t = \\cos x", "x = \\frac{\\pi}{2} - t", "t = 1 + \\cos^2 x"],
+        answer: 0,
+        explanation: "分子の $x$ を消去するため、区間 $[0, \\pi]$ の King Property（$x = \\pi - t$）を用いて元の積分と辺々足し合わせます。"
+      },
+      {
+        id: 43,
+        category: "定積分の対称性・King Property・逆数置換",
+        integral: "\\int_0^1 \\frac{\\log(1+x)}{1+x^2}\\,dx",
+        options: ["x = \\tan\\theta", "t = 1 + x", "x = 1 - t", "t = 1 + x^2"],
+        answer: 0,
+        explanation: "まず $x = \\tan\\theta$（$0 \\le \\theta \\le \\frac{\\pi}{4}$）と置換することで、King Property が適用できる $\\int_0^{\\pi/4} \\log(1+\\tan\\theta)\\,d\\theta$ へ帰着します。"
+      },
+      {
+        id: 44,
+        category: "定積分の対称性・King Property・逆数置換",
+        integral: "\\int_0^{\\frac{\\pi}{4}} \\log(1 + \\tan x)\\,dx",
+        options: ["x = \\frac{\\pi}{4} - t", "t = 1 + \\tan x", "t = \\tan x", "x = \\frac{\\pi}{2} - t"],
+        answer: 0,
+        explanation: "区間 $[0, \\frac{\\pi}{4}]$ に対して $x = \\frac{\\pi}{4} - t$ と置換すると、$\\tan(\\frac{\\pi}{4}-t) = \\frac{1-\\tan t}{1+\\tan t}$ より定数 $\\log 2$ が分離できます。"
+      },
+      {
+        id: 45,
+        category: "定積分の対称性・King Property・逆数置換",
+        integral: "\\int_a^b \\frac{f(x)}{f(x) + f(a+b-x)}\\,dx",
+        options: ["x = a + b - t", "t = f(x)", "x = \\frac{a+b}{2} - t", "t = a + b + x"],
+        answer: 0,
+        explanation: "一般区間 $[a, b]$ における King Property の定義そのもの（$x = a + b - t$）により、積分の値は $\\frac{b-a}{2}$ になります。"
+      },
+      {
+        id: 46,
+        category: "定積分の対称性・King Property・逆数置換",
+        integral: "\\int_{\\frac{1}{2}}^2 \\frac{1}{x(x^2+1)}\\log x\\,dx",
+        options: ["x = \\frac{1}{t}", "t = \\log x", "t = x^2+1", "x = 2 - t"],
+        answer: 0,
+        explanation: "積分区間が $[\\frac{1}{a}, a]$ と逆数対称であるため、$x = \\frac{1}{t}$ と置換すると符号が反転し元の式と足して $0$ になることが示せます。"
+      },
+      {
+        id: 47,
+        category: "定積分の対称性・King Property・逆数置換",
+        integral: "\\int_0^1 x^3(1-x)^5\\,dx",
+        options: ["t = 1 - x", "t = x^3", "x = \\sin^2\\theta", "t = x(1-x)"],
+        answer: 0,
+        explanation: "5乗の展開を避けるため、区間 $[0, 1]$ の対称置換 $t = 1 - x$ を行うと $\\int_0^1 (1-t)^3 t^5\\,dt$ となり3乗の展開だけで済みます。"
+      },
+      {
+        id: 48,
+        category: "定積分の対称性・King Property・逆数置換",
+        integral: "\\int_{-a}^a \\frac{x^2}{1 + e^x}\\,dx",
+        options: ["x = -t", "t = 1 + e^x", "t = e^x", "x = a\\sin\\theta"],
+        answer: 0,
+        explanation: "対称区間 $[-a, a]$ で $x = -t$ と置換すると $\\frac{1}{1+e^{-t}} = \\frac{e^t}{1+e^t}$ となり、元の式と辺々足すことで $e^x$ が消去できます。"
+      },
+      {
+        id: 49,
+        category: "定積分の対称性・King Property・逆数置換",
+        integral: "\\int_0^{\\frac{\\pi}{2}} \\sin^4 x \\cos^3 x\\,dx",
+        options: ["t = \\sin x", "t = \\cos x", "x = \\frac{\\pi}{2} - t", "t = \\tan x"],
+        answer: 0,
+        explanation: "$\\cos$ が奇数乗（$3$ 乗）であるため、$\\cos^2 x = 1 - \\sin^2 x$ と変形し $t = \\sin x$ とおくと多項式の定積分に帰着します。"
+      },
+      {
+        id: 50,
+        category: "定積分の対称性・King Property・逆数置換",
+        integral: "\\int_1^e \\frac{1 + \\log x}{x \\log x}\\,dx",
+        options: ["t = \\log x", "t = 1 + \\log x", "t = x \\log x", "x = e^t"],
+        answer: 0,
+        explanation: "積分区間 $[1, e]$ で $t = \\log x$ とおくと区間が $[0, 1]$ に変わり、$\\int_0^1 \\frac{1+t}{t}\\,dt$（広義積分・または項別分解）の形へ整理できます。"
+      }
+    ];
+
+    // --- アプリケーション状態管理 ---
+    const TIME_LIMIT = 5.0; // 5.00秒
+    const STORAGE_KEY_WRONG = "math3_sub_quiz_wrong_ids_v2";
+
+    let state = {
+      screen: "start", // "start" | "quiz" | "result" | "reference"
+      mode: "random",  // "random" | "all" | "category" | "review"
+      selectedCategory: null,
+      deck: [],
+      currentIndex: 0,
+      score: 0,
+      times: [],
+      sessionWrongIds: [],
+      savedWrongIds: loadWrongIds(),
+      isAnswered: false,
+      startTime: 0,
+      rafId: null
+    };
+
+    // --- DOM要素参照 ---
+    const screens = {
+      start: document.getElementById("screen-start"),
+      quiz: document.getElementById("screen-quiz"),
+      result: document.getElementById("screen-result"),
+      reference: document.getElementById("screen-reference")
+    };
+
+    const el = {
+      btnModeRandom: document.getElementById("btn-mode-random"),
+      btnModeAll: document.getElementById("btn-mode-all"),
+      btnModeReview: document.getElementById("btn-mode-review"),
+      reviewCountBadge: document.getElementById("review-count-badge"),
+      catQuickBtns: document.querySelectorAll(".cat-quick-btn"),
+      btnOpenRef: document.getElementById("btn-open-ref"),
+
+      btnQuit: document.getElementById("btn-quit"),
+      quizProgress: document.getElementById("quiz-progress"),
+      quizCategory: document.getElementById("quiz-category"),
+      timerText: document.getElementById("timer-text"),
+      timerBar: document.getElementById("timer-bar"),
+      questionMath: document.getElementById("question-math"),
+      optionsGrid: document.getElementById("options-grid"),
+
+      feedbackBox: document.getElementById("feedback-box"),
+      feedbackPlaceholder: document.getElementById("feedback-placeholder"),
+      feedbackContent: document.getElementById("feedback-content"),
+      feedbackStatus: document.getElementById("feedback-status"),
+      feedbackTime: document.getElementById("feedback-time"),
+      feedbackExplanation: document.getElementById("feedback-explanation"),
+      btnNext: document.getElementById("btn-next"),
+
+      resScore: document.getElementById("res-score"),
+      resAccuracy: document.getElementById("res-accuracy"),
+      resAvgTime: document.getElementById("res-avg-time"),
+      resWrongCount: document.getElementById("res-wrong-count"),
+      resWrongList: document.getElementById("res-wrong-list"),
+      btnResultReview: document.getElementById("btn-result-review"),
+      btnResultHome: document.getElementById("btn-result-home"),
+
+      btnRefBack: document.getElementById("btn-ref-back"),
+      refFilterBtns: document.querySelectorAll(".ref-filter-btn"),
+      refList: document.getElementById("ref-list")
+    };
+
+    // --- ローカルストレージ操作 ---
+    function loadWrongIds() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_WRONG);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveWrongIds(ids) {
+      try {
+        const unique = Array.from(new Set(ids));
+        state.savedWrongIds = unique;
+        localStorage.setItem(STORAGE_KEY_WRONG, JSON.stringify(unique));
+      } catch (e) {
+        // ストレージ制限時はメモリ内のみ保持
+      }
+    }
+
+    // --- 画面切り替え ---
+    function showScreen(name) {
+      state.screen = name;
+      Object.entries(screens).forEach(([key, sec]) => {
+        if (key === name) {
+          sec.classList.remove("hidden");
+          sec.classList.add("flex");
+        } else {
+          sec.classList.add("hidden");
+          sec.classList.remove("flex");
+        }
+      });
+      if (name === "start") {
+        updateReviewButtonUI();
+      } else if (name === "reference") {
+        renderReferenceList("ALL");
+      }
+    }
+
+    function updateReviewButtonUI() {
+      const count = state.savedWrongIds.length;
+      el.reviewCountBadge.textContent = `${count}問`;
+      if (count > 0) {
+        el.btnModeReview.disabled = false;
+        el.btnModeReview.className = "w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-900 border border-slate-300 font-semibold text-sm sm:text-base transition flex items-center justify-between cursor-pointer";
+        el.reviewCountBadge.className = "text-xs font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700";
+      } else {
+        el.btnModeReview.disabled = true;
+        el.btnModeReview.className = "w-full py-3 px-4 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 font-semibold text-sm sm:text-base transition flex items-center justify-between cursor-not-allowed";
+        el.reviewCountBadge.className = "text-xs font-medium px-2 py-0.5 rounded bg-slate-200 text-slate-500";
+      }
+    }
+
+    // --- 配列シャッフル ---
+    function shuffle(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    // --- 数式レンダリングヘルパー ---
+    function renderLatexDisplay(element, texString) {
+      if (window.katex) {
+        try {
+          window.katex.render(texString, element, {
+            displayMode: true,
+            throwOnError: false
+          });
+          return;
+        } catch (e) {}
+      }
+      element.textContent = texString;
+    }
+
+    function renderLatexInline(element, texString) {
+      if (window.katex) {
+        try {
+          window.katex.render(texString, element, {
+            displayMode: false,
+            throwOnError: false
+          });
+          return;
+        } catch (e) {}
+      }
+      element.textContent = texString;
+    }
+
+    function renderMixedText(element, text) {
+      element.textContent = text;
+      if (window.renderMathInElement) {
+        try {
+          window.renderMathInElement(element, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false }
+            ],
+            throwOnError: false
+          });
+        } catch (e) {}
+      }
+    }
+
+    // --- ゲーム開始 ---
+    function startQuiz(mode, categoryName = null) {
+      state.mode = mode;
+      state.selectedCategory = categoryName;
+
+      if (mode === "random") {
+        state.deck = shuffle(QUESTIONS).slice(0, 10);
+      } else if (mode === "all") {
+        state.deck = shuffle(QUESTIONS);
+      } else if (mode === "category" && categoryName) {
+        const targets = QUESTIONS.filter(q => q.category === categoryName);
+        state.deck = shuffle(targets);
+      } else if (mode === "review") {
+        const targets = QUESTIONS.filter(q => state.savedWrongIds.includes(q.id));
+        if (targets.length === 0) return;
+        state.deck = shuffle(targets);
+      }
+
+      state.currentIndex = 0;
+      state.score = 0;
+      state.times = [];
+      state.sessionWrongIds = [];
+      showScreen("quiz");
+      loadQuestion();
+    }
+
+    // --- 問題読み込み ---
+    function loadQuestion() {
+      cancelAnimationFrame(state.rafId);
+      state.isAnswered = false;
+
+      const q = state.deck[state.currentIndex];
+      el.quizProgress.textContent = `${state.currentIndex + 1} / ${state.deck.length}`;
+      el.quizCategory.textContent = q.category;
+
+      // 問題数式描画
+      el.questionMath.innerHTML = "";
+      renderLatexDisplay(el.questionMath, q.integral);
+
+      // 選択肢の順序をシャッフルして配置（正解の追跡を維持）
+      const indexedOptions = q.options.map((tex, idx) => ({
+        tex,
+        isCorrect: idx === q.answer
+      }));
+      const shuffledOptions = shuffle(indexedOptions);
+      state.currentOptions = shuffledOptions;
+
+      el.optionsGrid.innerHTML = "";
+      shuffledOptions.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.index = i;
+        btn.className = "option-btn group w-full py-3 px-3.5 rounded-xl bg-white hover:bg-slate-50 active:bg-slate-100 border border-slate-300 text-left flex items-center gap-3 transition min-h-[54px]";
+
+        const badge = document.createElement("span");
+        badge.className = "option-badge w-6 h-6 rounded-md bg-slate-100 group-hover:bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0 transition";
+        badge.textContent = String(i + 1);
+
+        const mathSpan = document.createElement("span");
+        mathSpan.className = "option-math text-slate-900 font-medium overflow-x-auto";
+        renderLatexInline(mathSpan, opt.tex);
+
+        btn.appendChild(badge);
+        btn.appendChild(mathSpan);
+        btn.addEventListener("click", () => handleAnswer(i));
+        el.optionsGrid.appendChild(btn);
+      });
+
+      // 解説エリアリセット
+      el.feedbackBox.className = "mt-2.5 sm:mt-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3 sm:p-4 flex flex-col justify-between min-h-[124px]";
+      el.feedbackPlaceholder.classList.remove("hidden");
+      el.feedbackContent.classList.add("hidden");
+      el.feedbackContent.classList.remove("flex");
+
+      // タイマーリセット＆開始
+      el.timerBar.style.width = "100%";
+      el.timerBar.className = "h-full bg-indigo-600 rounded-full w-full";
+      el.timerText.textContent = "5.00s";
+      el.timerText.className = "font-mono text-sm font-bold text-slate-800";
+
+      state.startTime = performance.now();
+      tickTimer();
+    }
+
+    // --- 5秒カウントダウンループ ---
+    function tickTimer() {
+      if (state.isAnswered || state.screen !== "quiz") return;
+
+      const now = performance.now();
+      const elapsed = (now - state.startTime) / 1000;
+      const remaining = Math.max(0, TIME_LIMIT - elapsed);
+      const ratio = (remaining / TIME_LIMIT) * 100;
+
+      el.timerText.textContent = `${remaining.toFixed(2)}s`;
+      el.timerBar.style.width = `${ratio}%`;
+
+      if (remaining <= 2.0) {
+        el.timerBar.classList.remove("bg-indigo-600");
+        el.timerBar.classList.add("bg-rose-600");
+        el.timerText.classList.remove("text-slate-800");
+        el.timerText.classList.add("text-rose-600");
+      }
+
+      if (remaining <= 0) {
+        handleAnswer(-1); // 時間切れ
+        return;
+      }
+
+      state.rafId = requestAnimationFrame(tickTimer);
+    }
+
+    // --- 解答判定 ---
+    function handleAnswer(selectedIndex) {
+      if (state.isAnswered) return;
+      state.isAnswered = true;
+      cancelAnimationFrame(state.rafId);
+
+      const elapsed = Math.min(TIME_LIMIT, (performance.now() - state.startTime) / 1000);
+      const q = state.deck[state.currentIndex];
+      const isTimeout = selectedIndex === -1;
+      const isCorrect = !isTimeout && state.currentOptions[selectedIndex].isCorrect;
+
+      state.times.push(elapsed);
+
+      if (isCorrect) {
+        state.score += 1;
+        // 復習モード等で正解した場合は苦手リストから除外
+        if (state.savedWrongIds.includes(q.id)) {
+          saveWrongIds(state.savedWrongIds.filter(id => id !== q.id));
+        }
+      } else {
+        state.sessionWrongIds.push(q.id);
+        saveWrongIds([...state.savedWrongIds, q.id]);
+      }
+
+      // ボタンのスタイル更新
+      const buttons = el.optionsGrid.querySelectorAll(".option-btn");
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        const opt = state.currentOptions[idx];
+        const badge = btn.querySelector(".option-badge");
+
+        if (opt.isCorrect) {
+          btn.className = "option-btn w-full py-3 px-3.5 rounded-xl bg-emerald-50 border-2 border-emerald-600 text-left flex items-center gap-3 min-h-[54px]";
+          badge.className = "option-badge w-6 h-6 rounded-md bg-emerald-600 text-white text-xs font-bold flex items-center justify-center shrink-0";
+        } else if (idx === selectedIndex) {
+          btn.className = "option-btn w-full py-3 px-3.5 rounded-xl bg-rose-50 border-2 border-rose-500 text-left flex items-center gap-3 min-h-[54px]";
+          badge.className = "option-badge w-6 h-6 rounded-md bg-rose-500 text-white text-xs font-bold flex items-center justify-center shrink-0";
+        } else {
+          btn.className = "option-btn w-full py-3 px-3.5 rounded-xl bg-slate-50 border border-slate-200 opacity-50 text-left flex items-center gap-3 min-h-[54px]";
+        }
+      });
+
+      // 解説エリア表示
+      el.feedbackPlaceholder.classList.add("hidden");
+      el.feedbackContent.classList.remove("hidden");
+      el.feedbackContent.classList.add("flex");
+
+      if (isCorrect) {
+        el.feedbackBox.className = "mt-2.5 sm:mt-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 sm:p-4 flex flex-col justify-between min-h-[124px]";
+        el.feedbackStatus.textContent = "正解";
+        el.feedbackStatus.className = "text-xs sm:text-sm font-bold text-emerald-700";
+        el.feedbackTime.textContent = `${elapsed.toFixed(2)}s`;
+      } else if (isTimeout) {
+        el.feedbackBox.className = "mt-2.5 sm:mt-3 rounded-xl border border-rose-200 bg-rose-50/40 p-3 sm:p-4 flex flex-col justify-between min-h-[124px]";
+        el.feedbackStatus.textContent = "時間切れ（5.00s経過）";
+        el.feedbackStatus.className = "text-xs sm:text-sm font-bold text-rose-700";
+        el.feedbackTime.textContent = "5.00s";
+      } else {
+        el.feedbackBox.className = "mt-2.5 sm:mt-3 rounded-xl border border-rose-200 bg-rose-50/40 p-3 sm:p-4 flex flex-col justify-between min-h-[124px]";
+        el.feedbackStatus.textContent = "不正解";
+        el.feedbackStatus.className = "text-xs sm:text-sm font-bold text-rose-700";
+        el.feedbackTime.textContent = `${elapsed.toFixed(2)}s`;
+      }
+
+      renderMixedText(el.feedbackExplanation, q.explanation);
+
+      el.btnNext.textContent = (state.currentIndex + 1 >= state.deck.length)
+        ? "結果を見る"
+        : "次の問題へ";
+    }
+
+    // --- 次の問題へ ---
+    function nextQuestion() {
+      if (!state.isAnswered) return;
+      state.currentIndex += 1;
+      if (state.currentIndex >= state.deck.length) {
+        showResult();
+      } else {
+        loadQuestion();
+      }
+    }
+
+    // --- 結果画面表示 ---
+    function showResult() {
+      showScreen("result");
+
+      const total = state.deck.length;
+      const accuracy = total > 0 ? Math.round((state.score / total) * 100) : 0;
+      const avgTime = state.times.length > 0
+        ? (state.times.reduce((a, b) => a + b, 0) / state.times.length).toFixed(2)
+        : "0.00";
+
+      el.resScore.textContent = `${state.score} / ${total}`;
+      el.resAccuracy.textContent = `${accuracy}%`;
+      el.resAvgTime.textContent = `${avgTime}s`;
+
+      const wrongQuestions = QUESTIONS.filter(q => state.sessionWrongIds.includes(q.id));
+      el.resWrongCount.textContent = `${wrongQuestions.length}問`;
+      el.resWrongList.innerHTML = "";
+
+      if (wrongQuestions.length === 0) {
+        const emptyMsg = document.createElement("div");
+        emptyMsg.className = "h-full flex items-center justify-center rounded-xl border border-dashed border-slate-200 text-xs text-slate-400 p-6 text-center";
+        emptyMsg.textContent = "全問正解です。間違えた問題はありません。";
+        el.resWrongList.appendChild(emptyMsg);
+      } else {
+        wrongQuestions.forEach(q => {
+          const item = document.createElement("div");
+          item.className = "p-3 rounded-xl bg-slate-50 border border-slate-200/90 flex flex-col gap-1.5";
+
+          const topRow = document.createElement("div");
+          topRow.className = "flex items-center justify-between gap-2";
+
+          const qMath = document.createElement("div");
+          qMath.className = "text-slate-900 overflow-x-auto";
+          renderLatexInline(qMath, q.integral);
+
+          const ansBadge = document.createElement("div");
+          ansBadge.className = "px-2 py-1 rounded bg-white border border-slate-200 text-slate-800 shrink-0";
+          renderLatexInline(ansBadge, q.options[q.answer]);
+
+          topRow.appendChild(qMath);
+          topRow.appendChild(ansBadge);
+
+          const exp = document.createElement("div");
+          exp.className = "text-[11px] text-slate-600 leading-relaxed";
+          renderMixedText(exp, q.explanation);
+
+          item.appendChild(topRow);
+          item.appendChild(exp);
+          el.resWrongList.appendChild(item);
+        });
+      }
+
+      // 復習ボタンの表示制御
+      if (state.savedWrongIds.length > 0) {
+        el.btnResultReview.classList.remove("hidden");
+        el.btnResultReview.textContent = `間違えた問題を復習する（蓄積 ${state.savedWrongIds.length}問）`;
+      } else {
+        el.btnResultReview.classList.add("hidden");
+      }
+    }
+
+    // --- 全50問リファレンス一覧描画 ---
+    function renderReferenceList(filterCat) {
+      el.refFilterBtns.forEach(btn => {
+        if (btn.dataset.filter === filterCat) {
+          btn.className = "ref-filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-900 text-white shrink-0";
+        } else {
+          btn.className = "ref-filter-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0";
+        }
+      });
+
+      const list = filterCat === "ALL"
+        ? QUESTIONS
+        : QUESTIONS.filter(q => q.category === filterCat);
+
+      el.refList.innerHTML = "";
+      list.forEach(q => {
+        const card = document.createElement("div");
+        card.className = "p-3 rounded-xl bg-slate-50 border border-slate-200/90 flex flex-col gap-1.5";
+
+        const header = document.createElement("div");
+        header.className = "flex items-center justify-between text-[11px] text-slate-400";
+        header.innerHTML = `<span class="font-mono font-semibold text-slate-500">#${String(q.id).padStart(2, "0")}</span><span>${q.category}</span>`;
+
+        const mathRow = document.createElement("div");
+        mathRow.className = "flex items-center justify-between gap-2 py-0.5";
+
+        const qMath = document.createElement("div");
+        qMath.className = "text-slate-900 overflow-x-auto";
+        renderLatexInline(qMath, q.integral);
+
+        const ansBox = document.createElement("div");
+        ansBox.className = "px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-900 font-semibold shrink-0";
+        renderLatexInline(ansBox, q.options[q.answer]);
+
+        mathRow.appendChild(qMath);
+        mathRow.appendChild(ansBox);
+
+        const exp = document.createElement("div");
+        exp.className = "text-[11px] text-slate-600 leading-relaxed";
+        renderMixedText(exp, q.explanation);
+
+        card.appendChild(header);
+        card.appendChild(mathRow);
+        card.appendChild(exp);
+        el.refList.appendChild(card);
+      });
+    }
+
+    // --- イベントリスナー登録 ---
+    el.btnModeRandom.addEventListener("click", () => startQuiz("random"));
+    el.btnModeAll.addEventListener("click", () => startQuiz("all"));
+    el.btnModeReview.addEventListener("click", () => startQuiz("review"));
+
+    el.catQuickBtns.forEach(btn => {
+      btn.addEventListener("click", () => startQuiz("category", btn.dataset.cat));
+    });
+
+    el.btnOpenRef.addEventListener("click", () => showScreen("reference"));
+    el.btnRefBack.addEventListener("click", () => showScreen("start"));
+
+    el.refFilterBtns.forEach(btn => {
+      btn.addEventListener("click", () => renderReferenceList(btn.dataset.filter));
+    });
+
+    el.btnQuit.addEventListener("click", () => {
+      cancelAnimationFrame(state.rafId);
+      showScreen("start");
+    });
+
+    el.btnNext.addEventListener("click", nextQuestion);
+
+    el.btnResultReview.addEventListener("click", () => startQuiz("review"));
+    el.btnResultHome.addEventListener("click", () => showScreen("start"));
+
+    // キーボードショートカット（1〜4で選択、Enter/Spaceで次へ）
+    document.addEventListener("keydown", (e) => {
+      if (state.screen !== "quiz") return;
+
+      if (!state.isAnswered) {
+        if (e.key === "1" || e.key === "2" || e.key === "3" || e.key === "4") {
+          e.preventDefault();
+          handleAnswer(Number(e.key) - 1);
+        }
+      } else {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          nextQuestion();
+        }
+      }
+    });
+
+    // 初期化
+    window.addEventListener("DOMContentLoaded", () => {
+      updateReviewButtonUI();
+    });
+  </script>
+</body>
+</html>
