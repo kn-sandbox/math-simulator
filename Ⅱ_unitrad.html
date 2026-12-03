@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ラジアン演習</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap');
+
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #ffffff;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .math-font {
+      font-family: 'Times New Roman', 'Cambria Math', Georgia, serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between px-4 py-4 sm:py-6 bg-white">
+
+  <!-- 上部：難易度＆制限時間・出題エリア -->
+  <header class="w-full max-w-md flex flex-col items-center gap-2">
+    <!-- 難易度（レベル1〜3） -->
+    <div id="level-selector" class="w-full grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80" role="group" aria-label="難易度選択">
+      <button type="button" data-level="1" class="level-btn py-1.5 px-2 rounded-lg text-xs font-bold transition bg-white text-slate-900 shadow-sm">
+        レベル1 <span class="block sm:inline font-normal text-[10px] text-slate-500">(0〜2π)</span>
+      </button>
+      <button type="button" data-level="2" class="level-btn py-1.5 px-2 rounded-lg text-xs font-bold transition text-slate-500 hover:text-slate-800">
+        レベル2 <span class="block sm:inline font-normal text-[10px] text-slate-400">(-2π〜2π)</span>
+      </button>
+      <button type="button" data-level="3" class="level-btn py-1.5 px-2 rounded-lg text-xs font-bold transition text-slate-500 hover:text-slate-800">
+        レベル3 <span class="block sm:inline font-normal text-[10px] text-slate-400">(-4π〜4π)</span>
+      </button>
+    </div>
+
+    <!-- 制限時間（3秒〜7秒） -->
+    <div id="time-selector" class="w-full flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200/80" role="group" aria-label="制限時間選択">
+      <span class="text-[11px] font-medium text-slate-500 pl-2 pr-1 whitespace-nowrap">制限時間</span>
+      <div class="flex-1 grid grid-cols-5 gap-1">
+        <button type="button" data-time="3" class="time-btn py-1 rounded-lg text-xs font-bold transition bg-white text-slate-900 shadow-sm">3秒</button>
+        <button type="button" data-time="4" class="time-btn py-1 rounded-lg text-xs font-bold transition text-slate-500 hover:text-slate-800">4秒</button>
+        <button type="button" data-time="5" class="time-btn py-1 rounded-lg text-xs font-bold transition text-slate-500 hover:text-slate-800">5秒</button>
+        <button type="button" data-time="6" class="time-btn py-1 rounded-lg text-xs font-bold transition text-slate-500 hover:text-slate-800">6秒</button>
+        <button type="button" data-time="7" class="time-btn py-1 rounded-lg text-xs font-bold transition text-slate-500 hover:text-slate-800">7秒</button>
+      </div>
+    </div>
+
+    <!-- スコア・進行度・許容誤差 -->
+    <div class="w-full flex items-center justify-between text-xs text-slate-500 px-1 pt-0.5">
+      <div class="flex items-center gap-3">
+        <span>問題 <strong id="progress-text" class="text-slate-800">0</strong> / 10</span>
+        <span>正解 <strong id="score-text" class="text-slate-800">0</strong></span>
+      </div>
+      <span>許容誤差 <strong class="text-slate-700">±3°</strong></span>
+    </div>
+
+    <!-- 問題表示＆タイマーカード -->
+    <div class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-3 flex items-center justify-between">
+      <div>
+        <div id="range-label" class="text-[11px] text-slate-400 mb-0.5">ラジアン (0 〜 2π)</div>
+        <div id="target-display" class="text-3xl sm:text-4xl font-bold text-slate-900 min-h-[46px] flex items-center">
+          —
+        </div>
+      </div>
+
+      <!-- カウントダウン数値 -->
+      <div class="text-right">
+        <div class="text-[11px] text-slate-400 mb-0.5">残り時間</div>
+        <div id="timer-text" class="text-2xl sm:text-3xl font-bold tabular-nums text-slate-800">
+          3.00<span class="text-sm font-normal text-slate-400 ml-0.5">s</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- シンプルなタイマーバー -->
+    <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+      <div id="timer-bar" class="h-full bg-slate-800 rounded-full transition-none" style="width: 100%;"></div>
+    </div>
+  </header>
+
+  <!-- 中央：単位円キャンバス -->
+  <main class="relative w-full max-w-md aspect-square my-2 flex items-center justify-center">
+    <canvas id="unit-canvas" class="rounded-2xl cursor-crosshair"></canvas>
+
+    <!-- スタート / リザルト オーバーレイ -->
+    <div id="overlay-panel" class="absolute inset-0 bg-white/95 rounded-2xl flex flex-col items-center justify-center p-6 text-center transition-opacity duration-150">
+      <h1 id="overlay-title" class="text-xl font-bold text-slate-900 mb-2">ラジアン演習</h1>
+      <p id="overlay-desc" class="text-sm text-slate-500 leading-relaxed mb-6 max-w-xs">
+        表示された弧度法（ラジアン）に対応する円周上を、制限時間以内にタップせよ（許容誤差 ±3°）。
+      </p>
+      <div id="final-score-box" class="hidden mb-6 px-6 py-3 bg-slate-50 border border-slate-200 rounded-xl">
+        <div class="text-xs text-slate-400 mb-0.5">最終スコア</div>
+        <div id="final-score-value" class="text-3xl font-bold text-slate-900">0 / 10</div>
+      </div>
+      <button id="start-btn" type="button" class="px-8 py-3 bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-sm font-semibold rounded-xl transition cursor-pointer">
+        スタート
+      </button>
+    </div>
+  </main>
+
+  <!-- 下部：判定フィードバック＆次へボタン -->
+  <footer class="w-full max-w-md min-h-[60px] flex items-center justify-between gap-3 px-1">
+    <div id="feedback-area" class="flex-1">
+      <p id="feedback-status" class="text-sm font-bold text-slate-400">円周上をタップして解答</p>
+      <p id="feedback-detail" class="text-xs text-slate-400 mt-0.5">中心から離れた位置ならどこでも角度判定されます</p>
+    </div>
+
+    <button id="next-btn" type="button" class="hidden px-5 py-2.5 bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-sm font-semibold rounded-xl transition cursor-pointer whitespace-nowrap">
+      次の問題へ <span class="text-xs font-normal text-slate-400 ml-1">[Space]</span>
+    </button>
+  </footer>
+
+  <script>
+    window.onload = function () {
+      // ==========================================
+      // DOM 要素取得
+      // ==========================================
+      const canvas = document.getElementById('unit-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const progressText = document.getElementById('progress-text');
+      const scoreText = document.getElementById('score-text');
+      const rangeLabel = document.getElementById('range-label');
+      const targetDisplay = document.getElementById('target-display');
+      const timerText = document.getElementById('timer-text');
+      const timerBar = document.getElementById('timer-bar');
+      const levelButtons = document.querySelectorAll('.level-btn');
+      const timeButtons = document.querySelectorAll('.time-btn');
+
+      const overlayPanel = document.getElementById('overlay-panel');
+      const overlayTitle = document.getElementById('overlay-title');
+      const overlayDesc = document.getElementById('overlay-desc');
+      const finalScoreBox = document.getElementById('final-score-box');
+      const finalScoreValue = document.getElementById('final-score-value');
+      const startBtn = document.getElementById('start-btn');
+
+      const feedbackStatus = document.getElementById('feedback-status');
+      const feedbackDetail = document.getElementById('feedback-detail');
+      const nextBtn = document.getElementById('next-btn');
+
+      // ==========================================
+      // 定数設定（許容誤差 3度固定・制限時間 3〜7秒可変）
+      // ==========================================
+      const TOLERANCE_DEG = 3.0;
+      const TOTAL_QUESTIONS = 10;
+
+      const LEVEL_CONFIG = {
+        1: { minMult: 0,  maxMult: 2, rangeText: 'ラジアン (0 〜 2π)' },
+        2: { minMult: -2, maxMult: 2, rangeText: 'ラジアン (-2π 〜 2π)' },
+        3: { minMult: -4, maxMult: 4, rangeText: 'ラジアン (-4π 〜 4π)' }
+      };
+
+      // 最大公約数と既約分数ラジアン生成（分母 1, 2, 3, 4, 6 の有名角）
+      function gcd(a, b) {
+        a = Math.abs(a);
+        b = Math.abs(b);
+        while (b !== 0) {
+          const t = b;
+          b = a % b;
+          a = t;
+        }
+        return a;
+      }
+
+      function buildAnglePool(minMult, maxMult) {
+        const denominators = [1, 2, 3, 4, 6];
+        const map = new Map();
+
+        for (const d of denominators) {
+          const minN = Math.round(minMult * d);
+          const maxN = Math.round(maxMult * d);
+          for (let n = minN; n <= maxN; n++) {
+            const g = gcd(n, d);
+            const rn = n / g;
+            const rd = d / g;
+            const key = `${rn}/${rd}`;
+            if (map.has(key)) continue;
+
+            const rad = (rn * Math.PI) / rd;
+            const deg = Math.round((rn * 180) / rd);
+            const isNeg = rn < 0;
+            const absN = Math.abs(rn);
+
+            let numStr = '';
+            if (rn === 0) {
+              numStr = '0';
+            } else if (absN === 1) {
+              numStr = 'π';
+            } else {
+              numStr = `${absN}π`;
+            }
+
+            const denStr = (rn === 0 || rd === 1) ? '' : `${rd}`;
+            const label = rn === 0
+              ? '0'
+              : `${isNeg ? '-' : ''}${numStr}${denStr ? '/' + denStr : ''}`;
+
+            map.set(key, {
+              rad,
+              deg,
+              isNeg,
+              num: numStr,
+              den: denStr,
+              label
+            });
+          }
+        }
+        return Array.from(map.values());
+      }
+
+      const ANGLE_POOLS = {
+        1: buildAnglePool(0, 2),
+        2: buildAnglePool(-2, 2),
+        3: buildAnglePool(-4, 4)
+      };
+
+      // ==========================================
+      // ゲーム状態
+      // ==========================================
+      const state = {
+        level: 1,
+        timeLimitSec: 3,
+        timeLimitMs: 3000,
+        phase: 'IDLE', // 'IDLE' | 'PLAYING' | 'FEEDBACK' | 'FINISHED'
+        questionIndex: 0,
+        score: 0,
+        currentTarget: null,
+        lastLabel: null,
+        startTime: 0,
+        remainingMs: 3000,
+        rafId: null,
+        userResult: null // { rad, deg, errorDeg, isHit, isTimeout }
+      };
+
+      // ==========================================
+      // 数学ユーティリティ
+      // ==========================================
+      function radToDeg(rad) {
+        return (rad * 180) / Math.PI;
+      }
+
+      // 任意の角度を [0, 2π) に正規化
+      function normalizeRad(rad) {
+        const twoPi = 2 * Math.PI;
+        return ((rad % twoPi) + twoPi) % twoPi;
+      }
+
+      // 単位円周上での最短角度差（0 〜 π）
+      function getShortestAngleDiffRad(a, b) {
+        const na = normalizeRad(a);
+        const nb = normalizeRad(b);
+        let diff = Math.abs(na - nb);
+        if (diff > Math.PI) diff = 2 * Math.PI - diff;
+        return diff;
+      }
+
+      function createFractionHTML(isNeg, num, den) {
+        const signHTML = isNeg ? `<span class="math-font mr-1">−</span>` : '';
+        if (!den) {
+          return `<span class="inline-flex items-center math-font">${signHTML}${num}</span>`;
+        }
+        return `
+          <span class="inline-flex items-center math-font">
+            ${signHTML}
+            <span class="inline-flex flex-col items-center align-middle leading-none">
+              <span class="px-1.5 pb-1 border-b-2 border-slate-900 text-2xl sm:text-3xl">${num}</span>
+              <span class="px-1.5 pt-1 text-2xl sm:text-3xl">${den}</span>
+            </span>
+          </span>
+        `;
+      }
+
+      function pickNextTarget() {
+        const pool = ANGLE_POOLS[state.level];
+        const candidates = pool.filter(item => item.label !== state.lastLabel);
+        const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+        state.lastLabel = chosen.label;
+        return {
+          ...chosen,
+          html: createFractionHTML(chosen.isNeg, chosen.num, chosen.den)
+        };
+      }
+
+      function updateTimerDisplay(ms) {
+        const clamped = Math.max(0, ms);
+        const sec = (clamped / 1000).toFixed(2);
+        timerText.innerHTML = `${sec}<span class="text-sm font-normal text-slate-400 ml-0.5">s</span>`;
+
+        const ratio = state.timeLimitMs > 0 ? clamped / state.timeLimitMs : 0;
+        timerBar.style.width = `${Math.max(0, Math.min(100, ratio * 100))}%`;
+
+        if (ratio <= 0.25) {
+          timerBar.classList.remove('bg-slate-800', 'bg-amber-500');
+          timerBar.classList.add('bg-rose-500');
+          timerText.classList.remove('text-slate-800', 'text-amber-600');
+          timerText.classList.add('text-rose-600');
+        } else if (ratio <= 0.5) {
+          timerBar.classList.remove('bg-slate-800', 'bg-rose-500');
+          timerBar.classList.add('bg-amber-500');
+          timerText.classList.remove('text-slate-800', 'text-rose-600');
+          timerText.classList.add('text-amber-600');
+        } else {
+          timerBar.classList.remove('bg-amber-500', 'bg-rose-500');
+          timerBar.classList.add('bg-slate-800');
+          timerText.classList.remove('text-amber-600', 'text-rose-600');
+          timerText.classList.add('text-slate-800');
+        }
+      }
+
+      function selectLevel(newLevel) {
+        if (!LEVEL_CONFIG[newLevel]) return;
+        state.level = newLevel;
+        rangeLabel.textContent = LEVEL_CONFIG[newLevel].rangeText;
+
+        levelButtons.forEach((btn) => {
+          const btnLevel = Number(btn.dataset.level);
+          const subSpan = btn.querySelector('span');
+          if (btnLevel === newLevel) {
+            btn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+            btn.classList.remove('text-slate-500', 'hover:text-slate-800');
+            if (subSpan) {
+              subSpan.classList.remove('text-slate-400');
+              subSpan.classList.add('text-slate-500');
+            }
+          } else {
+            btn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+            btn.classList.add('text-slate-500', 'hover:text-slate-800');
+            if (subSpan) {
+              subSpan.classList.remove('text-slate-500');
+              subSpan.classList.add('text-slate-400');
+            }
+          }
+        });
+
+        // プレイ中・結果表示中ならスコアをリセットして即座に再スタート
+        if (state.phase !== 'IDLE') {
+          startGame();
+        }
+      }
+
+      function selectTimeLimit(newSec) {
+        if (newSec < 3 || newSec > 7) return;
+        state.timeLimitSec = newSec;
+        state.timeLimitMs = newSec * 1000;
+        state.remainingMs = state.timeLimitMs;
+
+        timeButtons.forEach((btn) => {
+          const btnTime = Number(btn.dataset.time);
+          if (btnTime === newSec) {
+            btn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+            btn.classList.remove('text-slate-500', 'hover:text-slate-800');
+          } else {
+            btn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+            btn.classList.add('text-slate-500', 'hover:text-slate-800');
+          }
+        });
+
+        if (state.phase === 'IDLE') {
+          updateTimerDisplay(state.timeLimitMs);
+        } else {
+          // プレイ中・結果表示中ならスコアをリセットして新しい制限時間で即座に開始
+          startGame();
+        }
+      }
+
+      // ==========================================
+      // キャンバス描画（白基調・ミニマル）
+      // ==========================================
+      let canvasSize = 360;
+      let cx = 180;
+      let cy = 180;
+      let radius = 135;
+
+      function resizeCanvas() {
+        const container = canvas.parentElement;
+        if (!container) return;
+        const rect = container.getBoundingClientRect();
+        const size = Math.max(240, Math.floor(Math.min(rect.width, rect.height)));
+        const dpr = window.devicePixelRatio || 1;
+
+        canvas.width = size * dpr;
+        canvas.height = size * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        canvasSize = size;
+        cx = size / 2;
+        cy = size / 2;
+        radius = size * 0.37;
+
+        draw();
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, canvasSize, canvasSize);
+
+        // 背景（白）
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvasSize, canvasSize);
+
+        // 補助線（x軸・y軸）
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx - radius - 22, cy);
+        ctx.lineTo(cx + radius + 22, cy);
+        ctx.moveTo(cx, cy - radius - 22);
+        ctx.lineTo(cx, cy + radius + 22);
+        ctx.stroke();
+
+        // 30° / 45° 刻みの目盛り（控えめなドット・線）
+        for (let deg = 0; deg < 360; deg += 15) {
+          const isMajor = deg % 30 === 0 || deg % 45 === 0;
+          if (!isMajor) continue;
+          const rad = (deg * Math.PI) / 180;
+          const inner = radius - 5;
+          const outer = radius + 5;
+          ctx.strokeStyle = deg % 90 === 0 ? '#94a3b8' : '#cbd5e1';
+          ctx.lineWidth = deg % 90 === 0 ? 1.5 : 1;
+          ctx.beginPath();
+          ctx.moveTo(cx + inner * Math.cos(rad), cy - inner * Math.sin(rad));
+          ctx.lineTo(cx + outer * Math.cos(rad), cy - outer * Math.sin(rad));
+          ctx.stroke();
+        }
+
+        // 単位円の円周
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 軸ラベル（1, -1, i, -i に相当する座標表示）
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('1', cx + radius + 16, cy - 10);
+        ctx.fillText('-1', cx - radius - 16, cy - 10);
+        ctx.fillText('1', cx + 10, cy - radius - 16);
+        ctx.fillText('-1', cx + 12, cy + radius + 16);
+
+        // 原点 O
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // フィードバック時の描画（厳守：緑色の扇形や±3°の誤差範囲は一切描画しない）
+        if (state.phase === 'FEEDBACK' && state.currentTarget) {
+          const targetNormRad = normalizeRad(state.currentTarget.rad);
+          const tx = cx + radius * Math.cos(targetNormRad);
+          const ty = cy - radius * Math.sin(targetNormRad);
+
+          // 1. クリックした地点がある場合：中心からの動径線と円周上の緑色の○を描画
+          if (state.userResult && !state.userResult.isTimeout) {
+            const uRad = state.userResult.rad;
+            const ux = cx + radius * Math.cos(uRad);
+            const uy = cy - radius * Math.sin(uRad);
+
+            // 中心からの動径線
+            ctx.strokeStyle = '#16a34a';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(ux, uy);
+            ctx.stroke();
+
+            // クリックした円周地点の緑色の○（白抜き丸印）
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#16a34a';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(ux, uy, 7.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+
+          // 2. 正解の円周上の地点に小さな青いマーカー（●）を描画
+          ctx.fillStyle = '#2563eb';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(tx, ty, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      // ==========================================
+      // ゲーム進行ロジック
+      // ==========================================
+      function startGame() {
+        cancelAnimationFrame(state.rafId);
+        state.score = 0;
+        state.questionIndex = 0;
+        state.lastLabel = null;
+        scoreText.textContent = '0';
+        overlayPanel.classList.add('hidden');
+        nextQuestion();
+      }
+
+      function nextQuestion() {
+        cancelAnimationFrame(state.rafId);
+
+        if (state.questionIndex >= TOTAL_QUESTIONS) {
+          finishGame();
+          return;
+        }
+
+        state.questionIndex += 1;
+        state.currentTarget = pickNextTarget();
+        state.userResult = null;
+        state.remainingMs = state.timeLimitMs;
+        state.phase = 'PLAYING';
+
+        progressText.textContent = String(state.questionIndex);
+        targetDisplay.innerHTML = state.currentTarget.html;
+        nextBtn.classList.add('hidden');
+
+        feedbackStatus.textContent = '円周上をクリックして解答';
+        feedbackStatus.className = 'text-sm font-bold text-slate-600';
+        feedbackDetail.textContent = `制限時間 ${state.timeLimitSec}秒 以内にクリック（許容誤差 ±3°）`;
+
+        updateTimerDisplay(state.timeLimitMs);
+        draw();
+
+        state.startTime = performance.now();
+        state.rafId = requestAnimationFrame(tickTimer);
+      }
+
+      function tickTimer(now) {
+        if (state.phase !== 'PLAYING') return;
+        const elapsed = now - state.startTime;
+        state.remainingMs = Math.max(0, state.timeLimitMs - elapsed);
+        updateTimerDisplay(state.remainingMs);
+
+        if (state.remainingMs <= 0) {
+          handleTimeout();
+          return;
+        }
+        state.rafId = requestAnimationFrame(tickTimer);
+      }
+
+      function handleTimeout() {
+        state.phase = 'FEEDBACK';
+        state.userResult = {
+          rad: 0,
+          deg: 0,
+          errorDeg: null,
+          isHit: false,
+          isTimeout: true
+        };
+
+        feedbackStatus.textContent = '時間切れ';
+        feedbackStatus.className = 'text-sm font-bold text-rose-600';
+        feedbackDetail.textContent = `正解: ${state.currentTarget.label} rad (${state.currentTarget.deg}°) — 青い点の位置`;
+
+        nextBtn.textContent = state.questionIndex >= TOTAL_QUESTIONS ? '結果を見る' : '次の問題へ [Space]';
+        nextBtn.classList.remove('hidden');
+        draw();
+      }
+
+      function handleCanvasClick(clientX, clientY) {
+        if (state.phase !== 'PLAYING') return;
+
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+
+        const dx = x - cx;
+        const dy = cy - y; // 数学座標系（上が正）
+        const dist = Math.hypot(dx, dy);
+
+        // 中心に近すぎる誤タップは無視
+        if (dist < radius * 0.2) return;
+
+        cancelAnimationFrame(state.rafId);
+
+        let clickedRad = Math.atan2(dy, dx);
+        if (clickedRad < 0) clickedRad += 2 * Math.PI;
+
+        const clickedDeg = radToDeg(clickedRad);
+        const diffRad = getShortestAngleDiffRad(clickedRad, state.currentTarget.rad);
+        const errorDeg = radToDeg(diffRad);
+        const isHit = errorDeg <= TOLERANCE_DEG;
+
+        if (isHit) {
+          state.score += 1;
+          scoreText.textContent = String(state.score);
+        }
+
+        state.phase = 'FEEDBACK';
+        state.userResult = {
+          rad: clickedRad,
+          deg: clickedDeg,
+          errorDeg,
+          isHit,
+          isTimeout: false
+        };
+
+        if (isHit) {
+          feedbackStatus.textContent = `正解！ (誤差 ${errorDeg.toFixed(1)}°)`;
+          feedbackStatus.className = 'text-sm font-bold text-emerald-600';
+        } else {
+          feedbackStatus.textContent = `不正解 (誤差 ${errorDeg.toFixed(1)}°)`;
+          feedbackStatus.className = 'text-sm font-bold text-rose-600';
+        }
+        feedbackDetail.textContent = `正解: ${state.currentTarget.label} rad (${state.currentTarget.deg}°) — 緑○: 解答 / 青●: 正解`;
+
+        nextBtn.textContent = state.questionIndex >= TOTAL_QUESTIONS ? '結果を見る' : '次の問題へ [Space]';
+        nextBtn.classList.remove('hidden');
+        draw();
+      }
+
+      function finishGame() {
+        state.phase = 'FINISHED';
+        nextBtn.classList.add('hidden');
+        overlayTitle.textContent = 'お疲れさまでした！';
+        overlayDesc.textContent = `レベル${state.level}・制限時間${state.timeLimitSec}秒（許容誤差 ±3°）の結果です。`;
+        finalScoreValue.textContent = `${state.score} / ${TOTAL_QUESTIONS}`;
+        finalScoreBox.classList.remove('hidden');
+        startBtn.textContent = 'もう一度プレイ';
+        overlayPanel.classList.remove('hidden');
+      }
+
+      // ==========================================
+      // イベントリスナー登録
+      // ==========================================
+      levelButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectLevel(Number(btn.dataset.level));
+        });
+      });
+
+      timeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectTimeLimit(Number(btn.dataset.time));
+        });
+      });
+
+      startBtn.addEventListener('click', startGame);
+      nextBtn.addEventListener('click', nextQuestion);
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        handleCanvasClick(e.clientX, e.clientY);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          if (state.phase === 'FEEDBACK') {
+            e.preventDefault();
+            nextQuestion();
+          } else if (state.phase === 'IDLE' || state.phase === 'FINISHED') {
+            e.preventDefault();
+            startGame();
+          }
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      // 初期化
+      resizeCanvas();
+      updateTimerDisplay(state.timeLimitMs);
+    };
+  </script>
+</body>
+</html>
