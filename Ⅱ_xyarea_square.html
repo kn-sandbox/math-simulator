@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>絶対値を含む不等式の領域シミュレーター</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- KaTeX CSS & JS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <!-- Google Fonts: Inter & Noto Sans JP -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #ffffff;
+            color: #111827;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* カスタムレンジスライダーのスタイル（モノクローム） */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #e5e7eb;
+            border-radius: 2px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #111827;
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -7px;
+            border: 2px solid #ffffff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+            transition: transform 0.1s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:active {
+            transform: scale(1.15);
+        }
+        /* KaTeXの微調整 */
+        .katex {
+            font-size: 1.05em;
+        }
+        .formula-display .katex {
+            font-size: 1.35em;
+        }
+        @media (max-width: 640px) {
+            .formula-display .katex {
+                font-size: 1.15em;
+            }
+        }
+    </style>
+</head>
+<body class="bg-white text-gray-900 antialiased selection:bg-gray-900 selection:text-white">
+
+    <!-- ヘッダー -->
+    <header class="border-b border-gray-200 bg-white sticky top-0 z-10">
+        <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
+            <div>
+                <h1 class="text-base sm:text-lg font-bold tracking-tight text-gray-900">
+                    絶対値を含む不等式の領域
+                </h1>
+                <p class="text-xs text-gray-500 mt-0.5">
+                    数学II：図形と方程式（<span id="header-formula"></span>）
+                </p>
+            </div>
+            <button id="btn-reset" class="text-xs font-medium px-3 py-1.5 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 active:bg-gray-100 transition-colors">
+                初期化
+            </button>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="max-w-5xl mx-auto px-4 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            
+            <!-- 左カラム：グラフ描画エリア -->
+            <div class="lg:col-span-7 flex flex-col gap-3">
+                <!-- 現在の不等式カード -->
+                <div class="bg-gray-50 border border-gray-200 rounded-lg p-3.5 sm:p-4 flex flex-col items-center justify-center min-h-[68px]">
+                    <div class="text-[11px] font-medium text-gray-400 uppercase tracking-wider mb-1">現在の不等式</div>
+                    <div id="current-inequality" class="formula-display text-gray-900 font-medium overflow-x-auto max-w-full py-0.5"></div>
+                </div>
+
+                <!-- キャンバスコンテナ（正方形維持） -->
+                <div class="relative w-full aspect-square bg-white border border-gray-300 rounded-lg overflow-hidden shadow-xs" id="canvas-container">
+                    <canvas id="math-canvas" class="block w-full h-full touch-none"></canvas>
+                    
+                    <!-- 凡例オーバーレイ（右上） -->
+                    <div class="absolute top-3 right-3 bg-white/90 backdrop-blur-xs border border-gray-200 rounded-md px-2.5 py-1.5 text-[11px] text-gray-700 pointer-events-none flex flex-col gap-1">
+                        <div class="flex items-center gap-2">
+                            <span class="inline-block w-3 h-3 bg-gray-900/15 border border-gray-900/40 rounded-xs"></span>
+                            <span>不等式の表す領域</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="legend-line" class="inline-block w-3 h-0 border-t-2 border-gray-900"></span>
+                            <span id="legend-text">境界線を含む（実線）</span>
+                        </div>
+                    </div>
+
+                    <!-- 表示範囲インジケーター（左下） -->
+                    <div class="absolute bottom-2.5 left-3 text-[11px] text-gray-400 pointer-events-none font-mono">
+                        -6 ≤ x, y ≤ 6
+                    </div>
+                </div>
+
+                <!-- グラフ表示オプション -->
+                <div class="flex items-center justify-between px-1 pt-1">
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                        <input type="checkbox" id="toggle-intercepts" checked class="w-4 h-4 rounded border-gray-300 text-gray-900 focus:ring-gray-900 accent-gray-900">
+                        <span class="text-xs sm:text-sm text-gray-700 font-medium">軸との交点（切片）の座標を表示</span>
+                    </label>
+                    <span id="region-status" class="text-xs font-medium text-gray-500"></span>
+                </div>
+            </div>
+
+            <!-- 右カラム：コントロールパネル & 解説 -->
+            <div class="lg:col-span-5 flex flex-col gap-5">
+                
+                <!-- プリセット選択 -->
+                <section class="border border-gray-200 rounded-lg p-4 bg-white">
+                    <h2 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">代表的なプリセット</h2>
+                    <div class="grid grid-cols-2 gap-2" id="preset-container">
+                        <button type="button" data-preset="basic" class="preset-btn text-left px-3 py-2 border border-gray-200 rounded-md hover:border-gray-900 hover:bg-gray-50 transition-colors flex flex-col gap-0.5">
+                            <span class="text-[11px] text-gray-500">基本（正方形）</span>
+                            <span class="text-xs font-medium text-gray-900" id="preset-tex-0"></span>
+                        </button>
+                        <button type="button" data-preset="diamond" class="preset-btn text-left px-3 py-2 border border-gray-200 rounded-md hover:border-gray-900 hover:bg-gray-50 transition-colors flex flex-col gap-0.5">
+                            <span class="text-[11px] text-gray-500">ひし形</span>
+                            <span class="text-xs font-medium text-gray-900" id="preset-tex-1"></span>
+                        </button>
+                        <button type="button" data-preset="outside" class="preset-btn text-left px-3 py-2 border border-gray-200 rounded-md hover:border-gray-900 hover:bg-gray-50 transition-colors flex flex-col gap-0.5">
+                            <span class="text-[11px] text-gray-500">外側（境界含まず）</span>
+                            <span class="text-xs font-medium text-gray-900" id="preset-tex-2"></span>
+                        </button>
+                        <button type="button" data-preset="hyperbolic" class="preset-btn text-left px-3 py-2 border border-gray-200 rounded-md hover:border-gray-900 hover:bg-gray-50 transition-colors flex flex-col gap-0.5">
+                            <span class="text-[11px] text-gray-500">異符号（砂時計型）</span>
+                            <span class="text-xs font-medium text-gray-900" id="preset-tex-3"></span>
+                        </button>
+                        <button type="button" data-preset="band" class="preset-btn text-left px-3 py-2 border border-gray-200 rounded-md hover:border-gray-900 hover:bg-gray-50 transition-colors flex flex-col gap-0.5">
+                            <span class="text-[11px] text-gray-500">帯状（b = 0）</span>
+                            <span class="text-xs font-medium text-gray-900" id="preset-tex-4"></span>
+                        </button>
+                        <button type="button" data-preset="point" class="preset-btn text-left px-3 py-2 border border-gray-200 rounded-md hover:border-gray-900 hover:bg-gray-50 transition-colors flex flex-col gap-0.5">
+                            <span class="text-[11px] text-gray-500">1点のみ（c = 0）</span>
+                            <span class="text-xs font-medium text-gray-900" id="preset-tex-5"></span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- 不等号の向き -->
+                <section class="border border-gray-200 rounded-lg p-4 bg-white">
+                    <h2 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">不等号の向き</h2>
+                    <div class="grid grid-cols-4 gap-2" role="group" aria-label="不等号の選択">
+                        <button type="button" data-op="<=" class="op-btn py-2.5 px-2 border border-gray-900 bg-gray-900 text-white rounded-md font-medium text-sm flex items-center justify-center transition-colors">
+                            <span id="op-tex-le"></span>
+                        </button>
+                        <button type="button" data-op="<" class="op-btn py-2.5 px-2 border border-gray-300 bg-white text-gray-900 hover:bg-gray-50 rounded-md font-medium text-sm flex items-center justify-center transition-colors">
+                            <span id="op-tex-lt"></span>
+                        </button>
+                        <button type="button" data-op=">=" class="op-btn py-2.5 px-2 border border-gray-300 bg-white text-gray-900 hover:bg-gray-50 rounded-md font-medium text-sm flex items-center justify-center transition-colors">
+                            <span id="op-tex-ge"></span>
+                        </button>
+                        <button type="button" data-op=">" class="op-btn py-2.5 px-2 border border-gray-300 bg-white text-gray-900 hover:bg-gray-50 rounded-md font-medium text-sm flex items-center justify-center transition-colors">
+                            <span id="op-tex-gt"></span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- パラメータ調整スライダー -->
+                <section class="border border-gray-200 rounded-lg p-4 bg-white flex flex-col gap-4">
+                    <h2 class="text-xs font-bold text-gray-500 uppercase tracking-wider">パラメータの調整</h2>
+                    
+                    <!-- パラメータ a -->
+                    <div class="flex flex-col gap-1.5">
+                        <div class="flex items-center justify-between">
+                            <label for="slider-a" class="text-sm font-medium text-gray-900 flex items-center gap-1.5">
+                                <span id="label-a"></span>
+                                <span class="text-xs text-gray-400 font-normal">（|x| の係数）</span>
+                            </label>
+                            <div class="flex items-center gap-1">
+                                <button type="button" class="step-btn w-7 h-7 flex items-center justify-center border border-gray-300 rounded text-gray-700 hover:bg-gray-100 active:bg-gray-200 text-sm font-mono" data-param="a" data-step="-0.5">-</button>
+                                <span id="val-a" class="w-12 text-center font-mono text-sm font-semibold text-gray-900">1</span>
+                                <button type="button" class="step-btn w-7 h-7 flex items-center justify-center border border-gray-300 rounded text-gray-700 hover:bg-gray-100 active:bg-gray-200 text-sm font-mono" data-param="a" data-step="0.5">+</button>
+                            </div>
+                        </div>
+                        <input type="range" id="slider-a" min="-5" max="5" step="0.5" value="1">
+                    </div>
+
+                    <!-- パラメータ b -->
+                    <div class="flex flex-col gap-1.5 pt-2 border-t border-gray-100">
+                        <div class="flex items-center justify-between">
+                            <label for="slider-b" class="text-sm font-medium text-gray-900 flex items-center gap-1.5">
+                                <span id="label-b"></span>
+                                <span class="text-xs text-gray-400 font-normal">（|y| の係数）</span>
+                            </label>
+                            <div class="flex items-center gap-1">
+                                <button type="button" class="step-btn w-7 h-7 flex items-center justify-center border border-gray-300 rounded text-gray-700 hover:bg-gray-100 active:bg-gray-200 text-sm font-mono" data-param="b" data-step="-0.5">-</button>
+                                <span id="val-b" class="w-12 text-center font-mono text-sm font-semibold text-gray-900">1</span>
+                                <button type="button" class="step-btn w-7 h-7 flex items-center justify-center border border-gray-300 rounded text-gray-700 hover:bg-gray-100 active:bg-gray-200 text-sm font-mono" data-param="b" data-step="0.5">+</button>
+                            </div>
+                        </div>
+                        <input type="range" id="slider-b" min="-5" max="5" step="0.5" value="1">
+                    </div>
+
+                    <!-- パラメータ c -->
+                    <div class="flex flex-col gap-1.5 pt-2 border-t border-gray-100">
+                        <div class="flex items-center justify-between">
+                            <label for="slider-c" class="text-sm font-medium text-gray-900 flex items-center gap-1.5">
+                                <span id="label-c"></span>
+                                <span class="text-xs text-gray-400 font-normal">（右辺の定数）</span>
+                            </label>
+                            <div class="flex items-center gap-1">
+                                <button type="button" class="step-btn w-7 h-7 flex items-center justify-center border border-gray-300 rounded text-gray-700 hover:bg-gray-100 active:bg-gray-200 text-sm font-mono" data-param="c" data-step="-0.5">-</button>
+                                <span id="val-c" class="w-12 text-center font-mono text-sm font-semibold text-gray-900">1</span>
+                                <button type="button" class="step-btn w-7 h-7 flex items-center justify-center border border-gray-300 rounded text-gray-700 hover:bg-gray-100 active:bg-gray-200 text-sm font-mono" data-param="c" data-step="0.5">+</button>
+                            </div>
+                        </div>
+                        <input type="range" id="slider-c" min="-10" max="10" step="0.5" value="1">
+                    </div>
+                </section>
+
+                <!-- 象限ごとの場合分け解説 -->
+                <section class="border border-gray-200 rounded-lg p-4 bg-gray-50/70">
+                    <h2 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">絶対値の外し方（象限ごとの場合分け）</h2>
+                    <p class="text-xs text-gray-600 leading-relaxed mb-3">
+                        <span id="explain-abs"></span> の符号によって絶対値を外すと、各象限で以下の1次不等式になります。
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                        <!-- 第1象限 -->
+                        <div class="bg-white border border-gray-200 rounded p-2.5">
+                            <div class="text-[11px] font-semibold text-gray-500 mb-1" id="quad-cond-1"></div>
+                            <div class="text-gray-900 overflow-x-auto" id="quad-ineq-1"></div>
+                        </div>
+                        <!-- 第2象限 -->
+                        <div class="bg-white border border-gray-200 rounded p-2.5">
+                            <div class="text-[11px] font-semibold text-gray-500 mb-1" id="quad-cond-2"></div>
+                            <div class="text-gray-900 overflow-x-auto" id="quad-ineq-2"></div>
+                        </div>
+                        <!-- 第3象限 -->
+                        <div class="bg-white border border-gray-200 rounded p-2.5">
+                            <div class="text-[11px] font-semibold text-gray-500 mb-1" id="quad-cond-3"></div>
+                            <div class="text-gray-900 overflow-x-auto" id="quad-ineq-3"></div>
+                        </div>
+                        <!-- 第4象限 -->
+                        <div class="bg-white border border-gray-200 rounded p-2.5">
+                            <div class="text-[11px] font-semibold text-gray-500 mb-1" id="quad-cond-4"></div>
+                            <div class="text-gray-900 overflow-x-auto" id="quad-ineq-4"></div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // アプリケーションの状態管理
+        const state = {
+            a: 1,
+            b: 1,
+            c: 1,
+            op: '<=', // '<=', '<', '>=', '>'
+            showIntercepts: true,
+            range: 6 // 座標軸の表示範囲 [-6, 6]
+        };
+
+        // プリセット定義
+        const presets = {
+            basic:      { a: 1, b: 1, c: 1, op: '<=' },
+            diamond:    { a: 2, b: 3, c: 6, op: '<=' },
+            outside:    { a: 1, b: 1, c: 2, op: '>' },
+            hyperbolic: { a: 1, b: -1, c: 1, op: '<=' },
+            band:       { a: 1, b: 0, c: 2, op: '<=' },
+            point:      { a: 1, b: 1, c: 0, op: '<=' }
+        };
+
+        // DOM要素の参照
+        const canvas = document.getElementById('math-canvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvas-container');
+
+        const sliderA = document.getElementById('slider-a');
+        const sliderB = document.getElementById('slider-b');
+        const sliderC = document.getElementById('slider-c');
+        const valA = document.getElementById('val-a');
+        const valB = document.getElementById('val-b');
+        const valC = document.getElementById('val-c');
+        const toggleIntercepts = document.getElementById('toggle-intercepts');
+
+        // KaTeXレンダリングヘルパー
+        function renderTex(elementId, texString) {
+            const el = document.getElementById(elementId);
+            if (!el || typeof katex === 'undefined') return;
+            try {
+                katex.render(texString, el, { throwOnError: false });
+            } catch (e) {
+                el.textContent = texString;
+            }
+        }
+
+        // 静的な数式の初期レンダリング
+        function initStaticKatex() {
+            renderTex('header-formula', 'a|x| + b|y| \\leqq c');
+            renderTex('label-a', 'a');
+            renderTex('label-b', 'b');
+            renderTex('label-c', 'c');
+            renderTex('explain-abs', 'x, y');
+
+            renderTex('op-tex-le', '\\leqq');
+            renderTex('op-tex-lt', '<');
+            renderTex('op-tex-ge', '\\geqq');
+            renderTex('op-tex-gt', '>');
+
+            renderTex('preset-tex-0', '|x| + |y| \\leqq 1');
+            renderTex('preset-tex-1', '2|x| + 3|y| \\leqq 6');
+            renderTex('preset-tex-2', '|x| + |y| > 2');
+            renderTex('preset-tex-3', '|x| - |y| \\leqq 1');
+            renderTex('preset-tex-4', '|x| \\leqq 2');
+            renderTex('preset-tex-5', '|x| + |y| \\leqq 0');
+
+            renderTex('quad-cond-1', '\\text{第1象限 } (x \\geqq 0, y \\geqq 0)');
+            renderTex('quad-cond-2', '\\text{第2象限 } (x < 0, y \\geqq 0)');
+            renderTex('quad-cond-3', '\\text{第3象限 } (x < 0, y < 0)');
+            renderTex('quad-cond-4', '\\text{第4象限 } (x \\geqq 0, y < 0)');
+        }
+
+        // 数値をきれいにフォーマットする関数（整数または小数）
+        function formatNum(num) {
+            return Number.isInteger(num) ? num.toString() : num.toFixed(1).replace(/\.0$/, '');
+        }
+
+        // 数式表現用の係数フォーマット（1や-1の省略など）
+        function formatTerm(coeff, varStr, isFirst) {
+            if (coeff === 0) return '';
+            let sign = '';
+            if (coeff > 0) {
+                sign = isFirst ? '' : ' + ';
+            } else {
+                sign = isFirst ? '-' : ' - ';
+            }
+            const absVal = Math.abs(coeff);
+            const coeffStr = (absVal === 1) ? '' : formatNum(absVal);
+            return `${sign}${coeffStr}${varStr}`;
+        }
+
+        // 不等号のTeX文字列取得
+        function getOpTex(op) {
+            switch (op) {
+                case '<=': return '\\leqq';
+                case '<':  return '<';
+                case '>=': return '\\geqq';
+                case '>':  return '>';
+                default:   return '\\leqq';
+            }
+        }
+
+        // 数式表示と場合分け解説の更新
+        function updateFormulas() {
+            const { a, b, c, op } = state;
+            const opTex = getOpTex(op);
+
+            // メインの不等式組み立て
+            let lhs = '';
+            if (a === 0 && b === 0) {
+                lhs = '0';
+            } else {
+                const termX = formatTerm(a, '|x|', true);
+                const termY = formatTerm(b, '|y|', termX === '');
+                lhs = termX + termY;
+            }
+            const mainTex = `${lhs} ${opTex} ${formatNum(c)}`;
+            renderTex('current-inequality', mainTex);
+
+            // 各象限の不等式組み立て
+            const quadrants = [
+                { id: 'quad-ineq-1', sx: 1, sy: 1 },   // x >= 0, y >= 0
+                { id: 'quad-ineq-2', sx: -1, sy: 1 },  // x < 0, y >= 0
+                { id: 'quad-ineq-3', sx: -1, sy: -1 }, // x < 0, y < 0
+                { id: 'quad-ineq-4', sx: 1, sy: -1 }   // x >= 0, y < 0
+            ];
+
+            quadrants.forEach(q => {
+                const ca = a * q.sx;
+                const cb = b * q.sy;
+                let qLhs = '';
+                if (ca === 0 && cb === 0) {
+                    qLhs = '0';
+                } else {
+                    const tx = formatTerm(ca, 'x', true);
+                    const ty = formatTerm(cb, 'y', tx === '');
+                    qLhs = tx + ty;
+                }
+                renderTex(q.id, `${qLhs} ${opTex} ${formatNum(c)}`);
+            });
+
+            // 凡例の更新
+            const isInclusive = (op === '<=' || op === '>=');
+            const legendLine = document.getElementById('legend-line');
+            const legendText = document.getElementById('legend-text');
+            if (isInclusive) {
+                legendLine.className = 'inline-block w-3 h-0 border-t-2 border-gray-900';
+                legendText.textContent = '境界線を含む（実線）';
+            } else {
+                legendLine.className = 'inline-block w-3 h-0 border-t-2 border-dashed border-gray-900';
+                legendText.textContent = '境界線を含まない（破線）';
+            }
+
+            // 領域の特殊状態の判定テキスト
+            updateRegionStatus();
+        }
+
+        // 領域が全平面・空集合・1点・直線などの特殊ケースか判定して表示
+        function updateRegionStatus() {
+            const { a, b, c, op } = state;
+            const statusEl = document.getElementById('region-status');
+
+            // a=0, b=0 の場合
+            if (a === 0 && b === 0) {
+                const holds = evaluateInequality(0, c, op);
+                statusEl.textContent = holds ? '領域：座標平面全体' : '領域：なし（空集合）';
+                return;
+            }
+
+            // a>0, b>0 で c<=0 の場合など
+            if (a >= 0 && b >= 0 && (a > 0 || b > 0)) {
+                if (c < 0) {
+                    if (op === '<=' || op === '<') statusEl.textContent = '領域：なし（空集合）';
+                    else statusEl.textContent = '領域：座標平面全体';
+                    return;
+                }
+                if (c === 0) {
+                    if (op === '<') { statusEl.textContent = '領域：なし（空集合）'; return; }
+                    if (op === '>=') { statusEl.textContent = '領域：座標平面全体'; return; }
+                    if (op === '<=') {
+                        statusEl.textContent = (a > 0 && b > 0) ? '領域：原点 (0, 0) のみ' : (a > 0 ? '領域：y軸上 (x = 0)' : '領域：x軸上 (y = 0)');
+                        return;
+                    }
+                    if (op === '>') {
+                        statusEl.textContent = (a > 0 && b > 0) ? '領域：原点を除く全平面' : (a > 0 ? '領域：y軸を除く全平面' : '領域：x軸を除く全平面');
+                        return;
+                    }
+                }
+            }
+
+            // a<=0, b<=0 で c>=0 の場合
+            if (a <= 0 && b <= 0 && (a < 0 || b < 0)) {
+                if (c > 0) {
+                    if (op === '>=' || op === '>') statusEl.textContent = '領域：なし（空集合）';
+                    else statusEl.textContent = '領域：座標平面全体';
+                    return;
+                }
+                if (c === 0) {
+                    if (op === '>') { statusEl.textContent = '領域：なし（空集合）'; return; }
+                    if (op === '<=') { statusEl.textContent = '領域：座標平面全体'; return; }
+                    if (op === '>=') {
+                        statusEl.textContent = (a < 0 && b < 0) ? '領域：原点 (0, 0) のみ' : (a < 0 ? '領域：y軸上 (x = 0)' : '領域：x軸上 (y = 0)');
+                        return;
+                    }
+                    if (op === '<') {
+                        statusEl.textContent = (a < 0 && b < 0) ? '領域：原点を除く全平面' : (a < 0 ? '領域：y軸を除く全平面' : '領域：x軸を除く全平面');
+                        return;
+                    }
+                }
+            }
+
+            statusEl.textContent = '';
+        }
+
+        // 不等式評価関数
+        function evaluateInequality(val, c, op) {
+            const eps = 1e-9;
+            switch (op) {
+                case '<=': return val <= c + eps;
+                case '<':  return val < c - eps;
+                case '>=': return val >= c - eps;
+                case '>':  return val > c + eps;
+                default:   return false;
+            }
+        }
+
+        // Retina対応のCanvasリサイズ処理
+        function resizeCanvas() {
+            const rect = container.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            draw();
+        }
+
+        // 座標変換ヘルパー（数学座標 -> キャンバスピクセル座標）
+        function toPxX(x, size) {
+            return (x + state.range) / (2 * state.range) * size;
+        }
+        function toPxY(y, size) {
+            return (state.range - y) / (2 * state.range) * size;
+        }
+
+        // メイン描画関数
+        function draw() {
+            const rect = container.getBoundingClientRect();
+            const size = rect.width;
+            if (size === 0) return;
+
+            ctx.clearRect(0, 0, size, size);
+
+            // 1. 背景（白）
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, size, size);
+
+            // 2. 不等式の領域を塗りつぶす
+            drawRegion(size);
+
+            // 3. グリッド線と座標軸の描画
+            drawGridAndAxes(size);
+
+            // 4. 境界線の描画
+            drawBoundaryLines(size);
+
+            // 5. 切片（軸との交点）の描画
+            if (state.showIntercepts) {
+                drawIntercepts(size);
+            }
+        }
+
+        // 領域の塗りつぶし描画（各象限での半平面クリッピングを利用）
+        function drawRegion(size) {
+            const { a, b, c, op, range } = state;
+            const halfSize = size / 2;
+
+            // 塗りつぶし色（モノトーンの洗練されたグレー）
+            ctx.fillStyle = 'rgba(17, 24, 39, 0.14)';
+
+            // a=0 かつ b=0 の特殊ケース
+            if (a === 0 && b === 0) {
+                if (evaluateInequality(0, c, op)) {
+                    ctx.fillRect(0, 0, size, size);
+                }
+                return;
+            }
+
+            // 4つの象限ごとに描画
+            // 第1象限: [0, range] x [0, range] -> キャンバス [halfSize, size] x [0, halfSize]
+            // 第2象限: [-range, 0] x [0, range] -> キャンバス [0, halfSize] x [0, halfSize]
+            // 第3象限: [-range, 0] x [-range, 0] -> キャンバス [0, halfSize] x [halfSize, size]
+            // 第4象限: [0, range] x [-range, 0] -> キャンバス [halfSize, size] x [halfSize, size]
+            const quadrants = [
+                { sx: 1, sy: 1,   clipX: halfSize, clipY: 0 },
+                { sx: -1, sy: 1,  clipX: 0,        clipY: 0 },
+                { sx: -1, sy: -1, clipX: 0,        clipY: halfSize },
+                { sx: 1, sy: -1,  clipX: halfSize, clipY: halfSize }
+            ];
+
+            // 不等号の向きを「A*x + B*y <= C」の形に正規化するための符号
+            const isLess = (op === '<=' || op === '<');
+            const dir = isLess ? 1 : -1;
+
+            quadrants.forEach(q => {
+                const A = dir * a * q.sx;
+                const B = dir * b * q.sy;
+                const C = dir * c;
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(q.clipX, q.clipY, halfSize, halfSize);
+                ctx.clip();
+
+                // 半平面 A*x + B*y <= C の領域を大きな多角形として構築
+                if (A === 0 && B === 0) {
+                    if (0 <= C) {
+                        ctx.fillRect(q.clipX, q.clipY, halfSize, halfSize);
+                    }
+                } else {
+                    // 法線ベクトル (A, B) に対して、境界線上の点 P0 を求める
+                    const normSq = A * A + B * B;
+                    const x0 = (A * C) / normSq;
+                    const y0 = (B * C) / normSq;
+
+                    // 境界線に沿った単位接線ベクトル (-B, A) / norm
+                    const norm = Math.sqrt(normSq);
+                    const tx = -B / norm;
+                    const ty = A / norm;
+
+                    // 領域内部に向かう単位法線ベクトル (-A, -B) / norm
+                    const nx = -A / norm;
+                    const ny = -B / norm;
+
+                    // 十分に大きな距離 L（表示範囲全体を覆うサイズ）
+                    const L = range * 4;
+
+                    const p1x = x0 + tx * L;
+                    const p1y = y0 + ty * L;
+                    const p2x = x0 - tx * L;
+                    const p2y = y0 - ty * L;
+                    const p3x = p2x + nx * L;
+                    const p3y = p2y + ny * L;
+                    const p4x = p1x + nx * L;
+                    const p4y = p1y + ny * L;
+
+                    ctx.beginPath();
+                    ctx.moveTo(toPxX(p1x, size), toPxY(p1y, size));
+                    ctx.lineTo(toPxX(p2x, size), toPxY(p2y, size));
+                    ctx.lineTo(toPxX(p3x, size), toPxY(p3y, size));
+                    ctx.lineTo(toPxX(p4x, size), toPxY(p4y, size));
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            });
+        }
+
+        // グリッド線と座標軸の描画
+        function drawGridAndAxes(size) {
+            const { range } = state;
+            const halfSize = size / 2;
+
+            // グリッド線（1単位ごと）
+            ctx.lineWidth = 1;
+            for (let i = -range + 1; i < range; i++) {
+                if (i === 0) continue;
+                const pos = toPxX(i, size);
+                
+                ctx.strokeStyle = '#f3f4f6'; // 薄いグレー
+                // 縦線
+                ctx.beginPath();
+                ctx.moveTo(pos, 0);
+                ctx.lineTo(pos, size);
+                ctx.stroke();
+
+                // 横線
+                ctx.beginPath();
+                ctx.moveTo(0, pos);
+                ctx.lineTo(size, pos);
+                ctx.stroke();
+            }
+
+            // x軸・y軸
+            ctx.strokeStyle = '#6b7280';
+            ctx.lineWidth = 1.25;
+
+            // x軸
+            ctx.beginPath();
+            ctx.moveTo(0, halfSize);
+            ctx.lineTo(size, halfSize);
+            ctx.stroke();
+
+            // y軸
+            ctx.beginPath();
+            ctx.moveTo(halfSize, 0);
+            ctx.lineTo(halfSize, size);
+            ctx.stroke();
+
+            // 軸の矢印
+            const arrowSize = 6;
+            ctx.fillStyle = '#6b7280';
+            // x軸右矢印
+            ctx.beginPath();
+            ctx.moveTo(size - 2, halfSize);
+            ctx.lineTo(size - 2 - arrowSize, halfSize - arrowSize * 0.6);
+            ctx.lineTo(size - 2 - arrowSize, halfSize + arrowSize * 0.6);
+            ctx.closePath();
+            ctx.fill();
+
+            // y軸上矢印
+            ctx.beginPath();
+            ctx.moveTo(halfSize, 2);
+            ctx.lineTo(halfSize - arrowSize * 0.6, 2 + arrowSize);
+            ctx.lineTo(halfSize + arrowSize * 0.6, 2 + arrowSize);
+            ctx.closePath();
+            ctx.fill();
+
+            // ラベル（O, x, y, 目盛り）
+            ctx.fillStyle = '#4b5563';
+            ctx.font = 'italic 500 13px Inter, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'top';
+            ctx.fillText('x', size - 8, halfSize + 6);
+            ctx.fillText('y', halfSize - 8, 6);
+            ctx.fillText('O', halfSize - 6, halfSize + 5);
+
+            // 目盛り数値
+            ctx.font = '400 10px Inter, sans-serif';
+            ctx.fillStyle = '#9ca3af';
+            for (let i = -range + 1; i < range; i++) {
+                if (i === 0) continue;
+                const px = toPxX(i, size);
+                const py = toPxY(i, size);
+
+                // x軸目盛り
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+                ctx.fillText(i.toString(), px, halfSize + 5);
+
+                // y軸目盛り
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(i.toString(), halfSize - 6, py);
+            }
+        }
+
+        // 境界線の描画
+        function drawBoundaryLines(size) {
+            const { a, b, c, op, range } = state;
+            if (a === 0 && b === 0) return;
+
+            const halfSize = size / 2;
+            const isInclusive = (op === '<=' || op === '>=');
+
+            ctx.save();
+            ctx.strokeStyle = '#111827';
+            ctx.lineWidth = 2;
+            if (!isInclusive) {
+                ctx.setLineDash([5, 5]);
+            } else {
+                ctx.setLineDash([]);
+            }
+
+            const quadrants = [
+                { sx: 1, sy: 1,   clipX: halfSize, clipY: 0 },
+                { sx: -1, sy: 1,  clipX: 0,        clipY: 0 },
+                { sx: -1, sy: -1, clipX: 0,        clipY: halfSize },
+                { sx: 1, sy: -1,  clipX: halfSize, clipY: halfSize }
+            ];
+
+            quadrants.forEach(q => {
+                const A = a * q.sx;
+                const B = b * q.sy;
+                const C = c;
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(q.clipX, q.clipY, halfSize, halfSize);
+                ctx.clip();
+
+                // 直線 A*x + B*y = C の描画
+                const normSq = A * A + B * B;
+                const x0 = (A * C) / normSq;
+                const y0 = (B * C) / normSq;
+                const norm = Math.sqrt(normSq);
+                const tx = -B / norm;
+                const ty = A / norm;
+                const L = range * 4;
+
+                ctx.beginPath();
+                ctx.moveTo(toPxX(x0 + tx * L, size), toPxY(y0 + ty * L, size));
+                ctx.lineTo(toPxX(x0 - tx * L, size), toPxY(y0 - ty * L, size));
+                ctx.stroke();
+
+                ctx.restore();
+            });
+
+            ctx.restore();
+        }
+
+        // 軸との交点（切片）の描画
+        function drawIntercepts(size) {
+            const { a, b, c, op, range } = state;
+            const isInclusive = (op === '<=' || op === '>=');
+            const points = [];
+
+            // 原点のみが解となる特殊ケース (a|x| + b|y| <= 0 で a>0, b>0 など)
+            if (a !== 0 && b !== 0 && c === 0 && ((a > 0 && b > 0 && op === '<=') || (a < 0 && b < 0 && op === '>='))) {
+                points.push({ x: 0, y: 0, label: '(0, 0)' });
+            } else {
+                // x切片: y = 0 のとき a|x| = c => |x| = c / a
+                if (a !== 0) {
+                    const ratioX = c / a;
+                    if (ratioX > 0 && ratioX <= range) {
+                        const valStr = formatNum(ratioX);
+                        points.push({ x: ratioX, y: 0, label: `(${valStr}, 0)` });
+                        points.push({ x: -ratioX, y: 0, label: `(-${valStr}, 0)` });
+                    }
+                }
+                // y切片: x = 0 のとき b|y| = c => |y| = c / b
+                if (b !== 0) {
+                    const ratioY = c / b;
+                    if (ratioY > 0 && ratioY <= range) {
+                        const valStr = formatNum(ratioY);
+                        points.push({ x: 0, y: ratioY, label: `(0, ${valStr})` });
+                        points.push({ x: 0, y: -ratioY, label: `(0, -${valStr})` });
+                    }
+                }
+            }
+
+            points.forEach(pt => {
+                const px = toPxX(pt.x, size);
+                const py = toPxY(pt.y, size);
+
+                // 点の描画（境界を含む場合は黒丸、含まない場合は白抜き丸）
+                ctx.beginPath();
+                ctx.arc(px, py, 4, 0, Math.PI * 2);
+                if (isInclusive) {
+                    ctx.fillStyle = '#111827';
+                    ctx.fill();
+                } else {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#111827';
+                    ctx.stroke();
+                }
+
+                // 座標ラベルの描画
+                ctx.font = '500 11px Inter, sans-serif';
+                const textWidth = ctx.measureText(pt.label).width;
+                
+                let offsetX = 0;
+                let offsetY = -10;
+                if (pt.x > 0) { offsetX = 6; offsetY = -12; ctx.textAlign = 'left'; }
+                else if (pt.x < 0) { offsetX = -6; offsetY = -12; ctx.textAlign = 'right'; }
+                else if (pt.y > 0) { offsetX = 8; offsetY = -6; ctx.textAlign = 'left'; }
+                else if (pt.y < 0) { offsetX = 8; offsetY = 14; ctx.textAlign = 'left'; }
+                else { offsetX = 8; offsetY = -10; ctx.textAlign = 'left'; }
+
+                // ラベル背景（視認性向上のための白い座布団）
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                const bgX = ctx.textAlign === 'left' ? px + offsetX - 2 : px + offsetX - textWidth - 2;
+                ctx.fillRect(bgX, py + offsetY - 10, textWidth + 4, 14);
+
+                ctx.fillStyle = '#111827';
+                ctx.fillText(pt.label, px + offsetX, py + offsetY);
+            });
+        }
+
+        // UI状態と画面表示の同期
+        function syncUI() {
+            sliderA.value = state.a;
+            sliderB.value = state.b;
+            sliderC.value = state.c;
+            valA.textContent = formatNum(state.a);
+            valB.textContent = formatNum(state.b);
+            valC.textContent = formatNum(state.c);
+            toggleIntercepts.checked = state.showIntercepts;
+
+            // 不等号ボタンのアクティブ状態更新
+            document.querySelectorAll('.op-btn').forEach(btn => {
+                if (btn.dataset.op === state.op) {
+                    btn.className = 'op-btn py-2.5 px-2 border border-gray-900 bg-gray-900 text-white rounded-md font-medium text-sm flex items-center justify-center transition-colors';
+                } else {
+                    btn.className = 'op-btn py-2.5 px-2 border border-gray-300 bg-white text-gray-900 hover:bg-gray-50 rounded-md font-medium text-sm flex items-center justify-center transition-colors';
+                }
+            });
+
+            updateFormulas();
+            draw();
+        }
+
+        // イベントリスナーの登録
+        function setupEventListeners() {
+            // スライダー入力
+            sliderA.addEventListener('input', (e) => {
+                state.a = parseFloat(e.target.value);
+                syncUI();
+            });
+            sliderB.addEventListener('input', (e) => {
+                state.b = parseFloat(e.target.value);
+                syncUI();
+            });
+            sliderC.addEventListener('input', (e) => {
+                state.c = parseFloat(e.target.value);
+                syncUI();
+            });
+
+            // 微調整ボタン（+/-）
+            document.querySelectorAll('.step-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const param = btn.dataset.param;
+                    const step = parseFloat(btn.dataset.step);
+                    const limits = param === 'c' ? { min: -10, max: 10 } : { min: -5, max: 5 };
+                    let nextVal = Math.round((state[param] + step) * 10) / 10;
+                    nextVal = Math.max(limits.min, Math.min(limits.max, nextVal));
+                    state[param] = nextVal;
+                    syncUI();
+                });
+            });
+
+            // 不等号切り替えボタン
+            document.querySelectorAll('.op-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.op = btn.dataset.op;
+                    syncUI();
+                });
+            });
+
+            // プリセットボタン
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const p = presets[btn.dataset.preset];
+                    if (p) {
+                        state.a = p.a;
+                        state.b = p.b;
+                        state.c = p.c;
+                        state.op = p.op;
+                        syncUI();
+                    }
+                });
+            });
+
+            // 切片表示トグル
+            toggleIntercepts.addEventListener('change', (e) => {
+                state.showIntercepts = e.target.checked;
+                draw();
+            });
+
+            // リセットボタン
+            document.getElementById('btn-reset').addEventListener('click', () => {
+                state.a = 1;
+                state.b = 1;
+                state.c = 1;
+                state.op = '<=';
+                state.showIntercepts = true;
+                syncUI();
+            });
+
+            // ウィンドウリサイズ対応
+            window.addEventListener('resize', resizeCanvas);
+        }
+
+        // 初期化実行
+        window.addEventListener('load', () => {
+            initStaticKatex();
+            setupEventListeners();
+            syncUI();
+            resizeCanvas();
+        });
+    </script>
+</body>
+</html>
