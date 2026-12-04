@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>折り紙と数学 — 加法定理の幾何学的証明</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP & Noto Serif JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Serif+JP:wght@500;600&display=swap" rel="stylesheet">
+  <!-- KaTeX for strict mathematical rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #ffffff;
+      color: #111827;
+      margin: 0;
+      padding: 0;
+      overscroll-behavior-y: none;
+    }
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 4.25;
+      max-height: 430px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: pan-y;
+    }
+    .step-pill {
+      transition: all 0.15s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-white text-gray-900 antialiased">
+
+  <!-- Header -->
+  <header class="w-full border-b border-gray-200 px-3.5 py-2.5 bg-white sticky top-0 z-10">
+    <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-sm sm:text-base font-semibold tracking-tight text-gray-900">折り紙と数学 — 加法定理の証明</h1>
+        <p class="text-[11px] text-gray-500">縦長長方形の谷折りによる段階的図解（<span id="header-step-indicator" class="font-medium text-gray-800">ステップ 1 / 8</span>）</p>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btn-toggle-values" type="button" class="px-2.5 py-1.5 text-[11px] font-medium rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 active:bg-gray-100 transition">
+          数値: OFF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 w-full max-w-lg mx-auto px-3 sm:px-4 py-2.5 flex flex-col gap-2.5">
+
+    <!-- Step Progress Bar (1 to 8) -->
+    <nav aria-label="証明ステップ選択" class="w-full grid grid-cols-8 gap-1">
+      <button type="button" data-step="1" class="step-pill h-7 rounded-md text-xs font-semibold border">1</button>
+      <button type="button" data-step="2" class="step-pill h-7 rounded-md text-xs font-semibold border">2</button>
+      <button type="button" data-step="3" class="step-pill h-7 rounded-md text-xs font-semibold border">3</button>
+      <button type="button" data-step="4" class="step-pill h-7 rounded-md text-xs font-semibold border">4</button>
+      <button type="button" data-step="5" class="step-pill h-7 rounded-md text-xs font-semibold border">5</button>
+      <button type="button" data-step="6" class="step-pill h-7 rounded-md text-xs font-semibold border">6</button>
+      <button type="button" data-step="7" class="step-pill h-7 rounded-md text-xs font-semibold border">7</button>
+      <button type="button" data-step="8" class="step-pill h-7 rounded-md text-xs font-semibold border">8</button>
+    </nav>
+
+    <!-- Canvas Card -->
+    <section class="w-full rounded-xl border border-gray-200 bg-white shadow-xs overflow-hidden flex flex-col">
+      <!-- Top Legend Bar -->
+      <div class="px-3 py-1.5 border-b border-gray-100 bg-gray-50/80 flex items-center justify-between text-[11px] text-gray-600">
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-xs border border-gray-400 bg-white inline-block"></span>
+            <span>表面</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-xs border border-gray-500 bg-gray-200 inline-block"></span>
+            <span>折り返し面（裏面）</span>
+          </span>
+        </div>
+        <span class="font-mono text-[10.5px] text-gray-500">固定長方形 (α=32°, β=26°)</span>
+      </div>
+
+      <!-- Responsive High-DPI Canvas -->
+      <div class="canvas-wrapper bg-white" id="canvas-container">
+        <canvas id="origamiCanvas"></canvas>
+      </div>
+    </section>
+
+    <!-- Current Step Explanation Card -->
+    <section class="w-full rounded-xl border border-gray-200 bg-white p-3 sm:p-3.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span id="step-badge" class="px-2 py-0.5 rounded-full bg-gray-900 text-white text-[11px] font-semibold">ステップ 1</span>
+          <h2 id="step-title" class="text-xs sm:text-sm font-semibold text-gray-900">もとの縦長の長方形</h2>
+        </div>
+      </div>
+
+      <div id="step-description" class="text-xs sm:text-[13px] leading-relaxed text-gray-800 min-h-[3.2rem]">
+        <!-- Dynamically rendered with KaTeX -->
+      </div>
+
+      <!-- Navigation Controls -->
+      <div class="pt-1.5 border-t border-gray-100 flex items-center justify-between gap-2">
+        <button id="btn-prev" type="button" class="flex-1 py-2 px-3 rounded-lg border border-gray-300 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50 active:bg-gray-100 disabled:opacity-40 disabled:pointer-events-none transition">
+          ← 前へ
+        </button>
+        <button id="btn-reset" type="button" class="py-2 px-3 rounded-lg border border-gray-200 bg-gray-50 text-xs font-medium text-gray-600 hover:bg-gray-100 active:bg-gray-200 transition">
+          最初へ
+        </button>
+        <button id="btn-next" type="button" class="flex-1 py-2 px-3 rounded-lg border border-gray-900 bg-gray-900 text-xs font-medium text-white hover:bg-gray-800 active:bg-gray-950 disabled:opacity-40 disabled:pointer-events-none transition">
+          次へ →
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Fixed vertical rectangle parameters: α = 32°, β = 26° -> H/W = sin(58°)/(cos32°cos26°) ≈ 1.113 (slightly vertical rectangle)
+      const ALPHA_DEG = 32;
+      const BETA_DEG = 26;
+
+      // Color Palettes for Step 7 and Step 8
+      const COLORS = {
+        neutral: '#111827',
+        muted: '#4b5563',
+        // Step 7 palette (sin(α+β) = sinα cosβ + cosα sinβ)
+        s7_abPrime: '#1d4ed8',   // Royal Blue for AB' = sinα cosβ
+        s7_bPrimeD: '#15803d',   // Emerald Green for B'D = cosα sinβ
+        s7_result:  '#4338ca',   // Deep Indigo for EH = sin(α+β)
+        // Step 8 palette (cos(α+β) = cosα cosβ - sinα sinβ)
+        s8_cd:      '#b45309',   // Warm Amber/Orange for CD = cosα cosβ
+        s8_ae:      '#be123c',   // Crimson Red for AE = sinα sinβ
+        s8_result:  '#6d28d9'    // Vivid Violet/Purple for EB = cos(α+β)
+      };
+
+      // Step-by-step pedagogical progression (1 to 8)
+      const STEPS = [
+        {
+          id: 1,
+          title: 'もとの縦長の長方形',
+          html: '縦が長い長方形の紙 <span class="katex-inline" data-tex="ABCD"></span> を用意します。これから右上の頂点 <span class="katex-inline" data-tex="B"></span> を、右下 <span class="katex-inline" data-tex="C"></span> を中心にして左辺 <span class="katex-inline" data-tex="AD"></span> に接するように谷折りします。'
+        },
+        {
+          id: 2,
+          title: '左辺に接するように谷折り',
+          html: '右上の頂点 <span class="katex-inline" data-tex="B"></span> を、右下 <span class="katex-inline" data-tex="C"></span> を中心にして左辺 <span class="katex-inline" data-tex="AD"></span> 上の点 <span class="katex-inline" data-tex="B\'"></span> に重なるように谷折りします（折り目を <span class="katex-inline" data-tex="CE"></span> とします）。'
+        },
+        {
+          id: 3,
+          title: '角 α と角 β の設定',
+          html: '谷折りにした状態で、<span class="katex-inline" data-tex="\\alpha = \\angle ECB\'"></span>、<span class="katex-inline" data-tex="\\beta = \\angle B\'CD"></span> とおきます。また、<span class="katex-inline" data-tex="\\angle CB\'E = 90^\\circ"></span> より <span class="katex-inline" data-tex="\\angle AB\'E = \\beta"></span> となります。'
+        },
+        {
+          id: 4,
+          title: '長さ 1 と △B\'CE の辺（sinα, cosα）',
+          html: '折り目 <span class="katex-inline" data-tex="CE"></span> の長さを <span class="katex-inline" data-tex="1"></span> とします。直角三角形 <span class="katex-inline" data-tex="\\triangle B\'CE"></span> に注目すると、<span class="katex-inline" data-tex="B\'E = \\sin\\alpha"></span>、<span class="katex-inline" data-tex="B\'C = \\cos\\alpha"></span> となります。'
+        },
+        {
+          id: 5,
+          title: '△B\'CD に注目（B\'D と CD）',
+          html: '左下の直角三角形 <span class="katex-inline" data-tex="\\triangle B\'CD"></span>（斜辺 <span class="katex-inline" data-tex="B\'C = \\cos\\alpha"></span>、角 <span class="katex-inline" data-tex="\\beta"></span>）に注目すると、<span class="katex-inline" data-tex="B\'D = \\cos\\alpha\\sin\\beta"></span>、<span class="katex-inline" data-tex="CD = \\cos\\alpha\\cos\\beta"></span> となります。'
+        },
+        {
+          id: 6,
+          title: '△B\'AE に注目（AB\' と AE）',
+          html: '左上の直角三角形 <span class="katex-inline" data-tex="\\triangle B\'AE"></span>（斜辺 <span class="katex-inline" data-tex="B\'E = \\sin\\alpha"></span>、角 <span class="katex-inline" data-tex="\\beta"></span>）に注目すると、<span class="katex-inline" data-tex="AB\' = \\sin\\alpha\\cos\\beta"></span>、<span class="katex-inline" data-tex="AE = \\sin\\alpha\\sin\\beta"></span> となります。'
+        },
+        {
+          id: 7,
+          title: 'sin(α + β) の加法定理が成立',
+          html: '<span class="katex-inline" data-tex="E"></span> から <span class="katex-inline" data-tex="CD"></span> へ垂線 <span class="katex-inline" data-tex="EH"></span> を下ろすと、<span class="font-semibold" style="color:#4338ca"><span class="katex-inline" data-tex="EH = \\sin(\\alpha+\\beta)"></span></span> は左辺 <span class="font-semibold" style="color:#1d4ed8"><span class="katex-inline" data-tex="AB\'"></span></span> <span class="katex-inline" data-tex="+"></span> <span class="font-semibold" style="color:#15803d"><span class="katex-inline" data-tex="B\'D"></span></span> に等しいため、<br /><span class="inline-block mt-1 px-2 py-0.5 rounded bg-slate-50 border border-slate-200 font-semibold"><span style="color:#4338ca"><span class="katex-inline" data-tex="\\sin(\\alpha+\\beta)"></span></span> <span class="katex-inline" data-tex="="></span> <span style="color:#1d4ed8"><span class="katex-inline" data-tex="\\sin\\alpha\\cos\\beta"></span></span> <span class="katex-inline" data-tex="+"></span> <span style="color:#15803d"><span class="katex-inline" data-tex="\\cos\\alpha\\sin\\beta"></span></span></span>'
+        },
+        {
+          id: 8,
+          title: 'cos(α + β) の加法定理が成立（完成）',
+          html: '上辺の残り <span class="font-semibold" style="color:#6d28d9"><span class="katex-inline" data-tex="EB = \\cos(\\alpha+\\beta)"></span></span> は <span class="font-semibold" style="color:#b45309"><span class="katex-inline" data-tex="CD"></span></span> <span class="katex-inline" data-tex="-"></span> <span class="font-semibold" style="color:#be123c"><span class="katex-inline" data-tex="AE"></span></span>（<span class="katex-inline" data-tex="= CD - CH"></span>）に等しいため、<br /><span class="inline-block mt-1 px-2 py-0.5 rounded bg-slate-50 border border-slate-200 font-semibold"><span style="color:#6d28d9"><span class="katex-inline" data-tex="\\cos(\\alpha+\\beta)"></span></span> <span class="katex-inline" data-tex="="></span> <span style="color:#b45309"><span class="katex-inline" data-tex="\\cos\\alpha\\cos\\beta"></span></span> <span class="katex-inline" data-tex="-"></span> <span style="color:#be123c"><span class="katex-inline" data-tex="\\sin\\alpha\\sin\\beta"></span></span></span>'
+        }
+      ];
+
+      // Application State
+      const state = {
+        step: 1,
+        showNumeric: false
+      };
+
+      // DOM References
+      const canvas = document.getElementById('origamiCanvas');
+      const ctx = canvas.getContext('2d');
+      const container = document.getElementById('canvas-container');
+      const stepPills = document.querySelectorAll('.step-pill');
+      const stepBadge = document.getElementById('step-badge');
+      const stepTitle = document.getElementById('step-title');
+      const stepDescription = document.getElementById('step-description');
+      const headerStepIndicator = document.getElementById('header-step-indicator');
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+      const btnReset = document.getElementById('btn-reset');
+      const btnToggleValues = document.getElementById('btn-toggle-values');
+
+      // Render KaTeX elements inside a root container
+      function renderMathIn(rootEl) {
+        if (typeof katex === 'undefined') return;
+        const elements = rootEl.querySelectorAll('.katex-inline');
+        elements.forEach((el) => {
+          const tex = el.getAttribute('data-tex');
+          if (tex) {
+            try {
+              katex.render(tex, el, {
+                throwOnError: false,
+                displayMode: false
+              });
+            } catch (e) {
+              el.textContent = tex;
+            }
+          }
+        });
+      }
+
+      // Exact Mathematical Geometry Solver (with CE = 1)
+      function computeExactGeometry(alphaDeg, betaDeg) {
+        const a = (alphaDeg * Math.PI) / 180;
+        const b = (betaDeg * Math.PI) / 180;
+        const ab = a + b;
+
+        const sinA = Math.sin(a);
+        const cosA = Math.cos(a);
+        const sinB = Math.sin(b);
+        const cosB = Math.cos(b);
+        const sinAB = Math.sin(ab);
+        const cosAB = Math.cos(ab);
+
+        const W = cosA * cosB; // CD
+        const H = sinAB;       // AD = sinα cosβ + cosα sinβ
+
+        const D = { x: 0, y: 0 };
+        const C = { x: W, y: 0 };
+        const A = { x: 0, y: H };
+        const B = { x: W, y: H };
+        const BPrime = { x: 0, y: cosA * sinB };
+        const E = { x: sinA * sinB, y: H };
+        const H_foot = { x: sinA * sinB, y: 0 }; // Foot of perpendicular from E to CD
+
+        return {
+          a, b, ab,
+          sinA, cosA, sinB, cosB, sinAB, cosAB,
+          W, H,
+          D, C, A, B, BPrime, E, H_foot,
+          lengths: {
+            CE: 1,
+            BPrimeE: sinA,
+            BPrimeC: cosA,
+            BPrimeD: cosA * sinB,
+            CD: cosA * cosB,
+            ABPrime: sinA * cosB,
+            AE: sinA * sinB,
+            AD: sinAB,
+            EB: cosAB
+          }
+        };
+      }
+
+      // Draw crisp right-angle symbol
+      function drawRightAngle(ctx, vertex, p1, p2, size, strokeColor, fillColor) {
+        const a1 = Math.atan2(p1.y - vertex.y, p1.x - vertex.x);
+        const a2 = Math.atan2(p2.y - vertex.y, p2.x - vertex.x);
+        const u1 = { x: Math.cos(a1), y: Math.sin(a1) };
+        const u2 = { x: Math.cos(a2), y: Math.sin(a2) };
+
+        const c1 = { x: vertex.x + u1.x * size, y: vertex.y + u1.y * size };
+        const c2 = { x: vertex.x + (u1.x + u2.x) * size, y: vertex.y + (u1.y + u2.y) * size };
+        const c3 = { x: vertex.x + u2.x * size, y: vertex.y + u2.y * size };
+
+        ctx.save();
+        if (fillColor) {
+          ctx.beginPath();
+          ctx.moveTo(vertex.x, vertex.y);
+          ctx.lineTo(c1.x, c1.y);
+          ctx.lineTo(c2.x, c2.y);
+          ctx.lineTo(c3.x, c3.y);
+          ctx.closePath();
+          ctx.fillStyle = fillColor;
+          ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.moveTo(c1.x, c1.y);
+        ctx.lineTo(c2.x, c2.y);
+        ctx.lineTo(c3.x, c3.y);
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Draw interior angle arc and symbol label (α or β)
+      function drawAngleArc(ctx, vertex, pStart, pEnd, radius, label, options = {}) {
+        const {
+          strokeColor = '#111827',
+          fillColor = 'rgba(17, 24, 39, 0.08)',
+          textColor = '#111827',
+          labelOffset = 13,
+          highlight = false,
+          doubleArc = false
+        } = options;
+
+        let a1 = Math.atan2(pStart.y - vertex.y, pStart.x - vertex.x);
+        let a2 = Math.atan2(pEnd.y - vertex.y, pEnd.x - vertex.x);
+
+        let diff = a2 - a1;
+        while (diff <= -Math.PI) diff += 2 * Math.PI;
+        while (diff > Math.PI) diff -= 2 * Math.PI;
+
+        const anticlockwise = diff < 0;
+        const midAngle = a1 + diff / 2;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(vertex.x, vertex.y);
+        ctx.arc(vertex.x, vertex.y, radius, a1, a2, anticlockwise);
+        ctx.closePath();
+        ctx.fillStyle = fillColor;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(vertex.x, vertex.y, radius, a1, a2, anticlockwise);
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = highlight ? 2.0 : 1.3;
+        ctx.stroke();
+
+        if (doubleArc) {
+          ctx.beginPath();
+          ctx.arc(vertex.x, vertex.y, radius - 3.5, a1, a2, anticlockwise);
+          ctx.strokeStyle = strokeColor;
+          ctx.lineWidth = 1.0;
+          ctx.stroke();
+        }
+
+        if (label) {
+          const lx = vertex.x + Math.cos(midAngle) * (radius + labelOffset);
+          const ly = vertex.y + Math.sin(midAngle) * (radius + labelOffset);
+
+          ctx.font = 'italic 600 15px "Noto Serif JP", Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#ffffff';
+          ctx.strokeText(label, lx, ly);
+
+          ctx.fillStyle = textColor;
+          ctx.fillText(label, lx, ly);
+        }
+        ctx.restore();
+      }
+
+      // Helper: Draw rounded pill background behind colored text labels for maximum contrast
+      function drawLabelPill(ctx, text, fontStr, bgColor, borderColor, textColor) {
+        ctx.font = fontStr;
+        const metrics = ctx.measureText(text);
+        const padX = 5;
+        const padY = 2.5;
+        const w = metrics.width + padX * 2;
+        const h = 16 + padY * 2;
+        const r = 4;
+
+        ctx.beginPath();
+        ctx.roundRect(-w / 2, -h / 2, w, h, r);
+        ctx.fillStyle = bgColor;
+        ctx.fill();
+        if (borderColor) {
+          ctx.lineWidth = 1.1;
+          ctx.strokeStyle = borderColor;
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = textColor;
+        ctx.fillText(text, 0, 0.5);
+      }
+
+      // Draw crisp label along a segment with optional colored badge highlight
+      function drawSegmentLabel(ctx, p1, p2, offsetPx, text, options = {}) {
+        const {
+          color = '#111827',
+          fontSize = 11.5,
+          bold = false,
+          angleAlign = false,
+          badgeBg = null,
+          badgeBorder = null
+        } = options;
+
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 10) return;
+
+        const nx = -dy / len;
+        const ny = dx / len;
+
+        const mx = (p1.x + p2.x) / 2 + nx * offsetPx;
+        const my = (p1.y + p2.y) / 2 + ny * offsetPx;
+
+        ctx.save();
+        ctx.translate(mx, my);
+        if (angleAlign) {
+          let ang = Math.atan2(dy, dx);
+          if (ang > Math.PI / 2 || ang < -Math.PI / 2) ang += Math.PI;
+          ctx.rotate(ang);
+        }
+
+        const fontStr = `${bold ? '700' : '500'} ${fontSize}px "Noto Serif JP", Georgia, serif`;
+        ctx.font = fontStr;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        if (badgeBg) {
+          drawLabelPill(ctx, text, fontStr, badgeBg, badgeBorder || color, color);
+        } else {
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#ffffff';
+          ctx.strokeText(text, 0, 0);
+
+          ctx.fillStyle = color;
+          ctx.fillText(text, 0, 0);
+        }
+        ctx.restore();
+      }
+
+      // Draw dimension bracket for Step 7 (along EH) and Step 8 (along EB)
+      function drawBracket(ctx, p1, p2, offsetPx, label, color, options = {}) {
+        const {
+          align = 'center',
+          textOffset = 14,
+          badgeBg = null,
+          badgeBorder = null
+        } = options;
+
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 8) return;
+
+        const nx = -dy / len;
+        const ny = dx / len;
+
+        const s1 = { x: p1.x + nx * offsetPx, y: p1.y + ny * offsetPx };
+        const s2 = { x: p2.x + nx * offsetPx, y: p2.y + ny * offsetPx };
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.6;
+
+        // Ticks
+        ctx.beginPath();
+        ctx.moveTo(p1.x + nx * 3, p1.y + ny * 3);
+        ctx.lineTo(s1.x + nx * 3, s1.y + ny * 3);
+        ctx.moveTo(p2.x + nx * 3, p2.y + ny * 3);
+        ctx.lineTo(s2.x + nx * 3, s2.y + ny * 3);
+        ctx.stroke();
+
+        // Main bar
+        ctx.beginPath();
+        ctx.moveTo(s1.x, s1.y);
+        ctx.lineTo(s2.x, s2.y);
+        ctx.stroke();
+
+        // Label placement
+        const mx = (s1.x + s2.x) / 2 + nx * textOffset;
+        const my = (s1.y + s2.y) / 2 + ny * textOffset;
+
+        const fontStr = '700 12px "Noto Serif JP", Georgia, serif';
+        ctx.font = fontStr;
+        ctx.textAlign = align;
+        ctx.textBaseline = 'middle';
+
+        if (badgeBg) {
+          ctx.translate(mx, my);
+          drawLabelPill(ctx, label, fontStr, badgeBg, badgeBorder || color, color);
+        } else {
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#ffffff';
+          ctx.strokeText(label, mx, my);
+
+          ctx.fillStyle = color;
+          ctx.fillText(label, mx, my);
+        }
+        ctx.restore();
+      }
+
+      // Draw Vertex Dot & Letter
+      function drawVertex(ctx, pt, text, dx, dy, subtle = false) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, subtle ? 2.4 : 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = subtle ? '#9ca3af' : '#111827';
+        ctx.fill();
+
+        ctx.font = 'italic 600 13.5px "Noto Serif JP", Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const tx = pt.x + dx;
+        const ty = pt.y + dy;
+
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = '#ffffff';
+        ctx.strokeText(text, tx, ty);
+
+        ctx.fillStyle = subtle ? '#6b7280' : '#111827';
+        ctx.fillText(text, tx, ty);
+        ctx.restore();
+      }
+
+      // Main Canvas Render Routine
+      function draw() {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = container.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+
+        if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+          canvas.width = Math.round(rect.width * dpr);
+          canvas.height = Math.round(rect.height * dpr);
+        }
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        const cw = rect.width;
+        const ch = rect.height;
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, cw, ch);
+
+        const g = computeExactGeometry(ALPHA_DEG, BETA_DEG);
+        const s = state.step;
+
+        // Generous margins for outer labels (AB', B'D, AE, CD, cos(α+β))
+        const padLeft = 82;
+        const padRight = 38;
+        const padTop = s === 8 ? 56 : 42;
+        const padBottom = 46;
+
+        const availW = cw - padLeft - padRight;
+        const availH = ch - padTop - padBottom;
+
+        const scale = Math.min(availW / g.W, availH / g.H);
+        const drawnW = g.W * scale;
+        const drawnH = g.H * scale;
+
+        const originX = padLeft + (availW - drawnW) * 0.5;
+        const originY = padTop + (availH - drawnH) * 0.5 + drawnH;
+
+        const toScreen = (pt) => ({
+          x: originX + pt.x * scale,
+          y: originY - pt.y * scale
+        });
+
+        const sD = toScreen(g.D);
+        const sC = toScreen(g.C);
+        const sA = toScreen(g.A);
+        const sB = toScreen(g.B);
+        const sBPrime = toScreen(g.BPrime);
+        const sE = toScreen(g.E);
+        const sH = toScreen(g.H_foot);
+
+        // 1. Subtle architectural grid
+        ctx.save();
+        ctx.strokeStyle = '#f3f4f6';
+        ctx.lineWidth = 1;
+        const gridStep = scale * 0.25;
+        if (gridStep > 14) {
+          for (let gx = originX % gridStep; gx < cw; gx += gridStep) {
+            ctx.beginPath();
+            ctx.moveTo(gx, 0);
+            ctx.lineTo(gx, ch);
+            ctx.stroke();
+          }
+          for (let gy = originY % gridStep; gy < ch; gy += gridStep) {
+            ctx.beginPath();
+            ctx.moveTo(0, gy);
+            ctx.lineTo(cw, gy);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+
+        // STEP 1: Unfolded vertical rectangle ABCD
+        if (s === 1) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(sA.x, sA.y);
+          ctx.lineTo(sB.x, sB.y);
+          ctx.lineTo(sC.x, sC.y);
+          ctx.lineTo(sD.x, sD.y);
+          ctx.closePath();
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = '#111827';
+          ctx.stroke();
+
+          // Faint preview of crease line CE and arc B -> B'
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = '#9ca3af';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(sE.x, sE.y);
+          ctx.lineTo(sC.x, sC.y);
+          ctx.stroke();
+
+          // Right angles of rectangle
+          drawRightAngle(ctx, sA, sB, sD, 9, '#6b7280', 'rgba(17,24,39,0.03)');
+          drawRightAngle(ctx, sB, sC, sA, 9, '#6b7280', 'rgba(17,24,39,0.03)');
+          drawRightAngle(ctx, sC, sD, sB, 9, '#6b7280', 'rgba(17,24,39,0.03)');
+          drawRightAngle(ctx, sD, sA, sC, 9, '#6b7280', 'rgba(17,24,39,0.03)');
+
+          drawVertex(ctx, sA, 'A', -11, -10);
+          drawVertex(ctx, sB, 'B', 11, -10);
+          drawVertex(ctx, sC, 'C', 11, 12);
+          drawVertex(ctx, sD, 'D', -11, 12);
+          ctx.restore();
+          ctx.restore();
+          return;
+        }
+
+        // STEPS 2–8: Folded state
+        // 2. Pre-fold top-right corner B (dashed lines EB and BC)
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = s === 8 ? COLORS.s8_result : '#9ca3af';
+        ctx.lineWidth = s === 8 ? 1.8 : 1.15;
+        ctx.beginPath();
+        ctx.moveTo(sE.x, sE.y);
+        ctx.lineTo(sB.x, sB.y);
+        ctx.lineTo(sC.x, sC.y);
+        ctx.stroke();
+        ctx.restore();
+
+        // 3. Base stationary polygon A - E - C - D (white)
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(sA.x, sA.y);
+        ctx.lineTo(sE.x, sE.y);
+        ctx.lineTo(sC.x, sC.y);
+        ctx.lineTo(sD.x, sD.y);
+        ctx.closePath();
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.restore();
+
+        // 4. Folded flap triangle B' - E - C (back side of paper: light gray + hatching)
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(sBPrime.x, sBPrime.y);
+        ctx.lineTo(sE.x, sE.y);
+        ctx.lineTo(sC.x, sC.y);
+        ctx.closePath();
+        ctx.fillStyle = s === 4 ? 'rgba(37, 99, 235, 0.12)' : '#e5e7eb';
+        ctx.fill();
+
+        ctx.clip();
+        ctx.strokeStyle = s === 4 ? 'rgba(37, 99, 235, 0.18)' : 'rgba(107, 114, 128, 0.16)';
+        ctx.lineWidth = 1;
+        for (let d = -ch; d < cw + ch; d += 7) {
+          ctx.beginPath();
+          ctx.moveTo(d, 0);
+          ctx.lineTo(d - ch, ch);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 5. Active Triangle Tints in Steps 5 and 6
+        if (s === 5) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(sBPrime.x, sBPrime.y);
+          ctx.lineTo(sC.x, sC.y);
+          ctx.lineTo(sD.x, sD.y);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(5, 150, 105, 0.13)';
+          ctx.fill();
+          ctx.restore();
+        } else if (s === 6) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(sBPrime.x, sBPrime.y);
+          ctx.lineTo(sA.x, sA.y);
+          ctx.lineTo(sE.x, sE.y);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(217, 119, 6, 0.14)';
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 6. Main Outlines (A-E-C-D and folded triangle B'-E-C)
+        ctx.save();
+        ctx.lineWidth = 1.7;
+        ctx.strokeStyle = '#111827';
+
+        ctx.beginPath();
+        ctx.moveTo(sA.x, sA.y);
+        ctx.lineTo(sE.x, sE.y);
+        ctx.lineTo(sBPrime.x, sBPrime.y);
+        ctx.lineTo(sD.x, sD.y);
+        ctx.closePath();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(sBPrime.x, sBPrime.y);
+        ctx.lineTo(sC.x, sC.y);
+        ctx.lineTo(sD.x, sD.y);
+        ctx.stroke();
+
+        // Active triangle border emphasis in steps 4, 5, 6
+        if (s === 4) {
+          ctx.strokeStyle = '#2563eb';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(sBPrime.x, sBPrime.y);
+          ctx.lineTo(sE.x, sE.y);
+          ctx.lineTo(sC.x, sC.y);
+          ctx.closePath();
+          ctx.stroke();
+        } else if (s === 5) {
+          ctx.strokeStyle = '#059669';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(sBPrime.x, sBPrime.y);
+          ctx.lineTo(sC.x, sC.y);
+          ctx.lineTo(sD.x, sD.y);
+          ctx.closePath();
+          ctx.stroke();
+        } else if (s === 6) {
+          ctx.strokeStyle = '#d97706';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(sBPrime.x, sBPrime.y);
+          ctx.lineTo(sA.x, sA.y);
+          ctx.lineTo(sE.x, sE.y);
+          ctx.closePath();
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 6B. Step 7 & Step 8 Color-Coded Segment Overlays on the Diagram Edges
+        if (s === 7) {
+          ctx.save();
+          ctx.lineCap = 'round';
+          // Segment AB' in Blue (#1d4ed8)
+          ctx.strokeStyle = COLORS.s7_abPrime;
+          ctx.lineWidth = 4.0;
+          ctx.beginPath();
+          ctx.moveTo(sA.x, sA.y);
+          ctx.lineTo(sBPrime.x, sBPrime.y);
+          ctx.stroke();
+
+          // Segment B'D in Green (#15803d)
+          ctx.strokeStyle = COLORS.s7_bPrimeD;
+          ctx.lineWidth = 4.0;
+          ctx.beginPath();
+          ctx.moveTo(sBPrime.x, sBPrime.y);
+          ctx.lineTo(sD.x, sD.y);
+          ctx.stroke();
+          ctx.restore();
+        } else if (s === 8) {
+          ctx.save();
+          ctx.lineCap = 'round';
+          // Segment CD in Warm Amber (#b45309)
+          ctx.strokeStyle = COLORS.s8_cd;
+          ctx.lineWidth = 4.0;
+          ctx.beginPath();
+          ctx.moveTo(sD.x, sD.y);
+          ctx.lineTo(sC.x, sC.y);
+          ctx.stroke();
+
+          // Segment AE in Crimson Red (#be123c)
+          ctx.strokeStyle = COLORS.s8_ae;
+          ctx.lineWidth = 4.0;
+          ctx.beginPath();
+          ctx.moveTo(sA.x, sA.y);
+          ctx.lineTo(sE.x, sE.y);
+          ctx.stroke();
+
+          // Segment EB in Violet (#6d28d9)
+          ctx.strokeStyle = COLORS.s8_result;
+          ctx.lineWidth = 3.5;
+          ctx.setLineDash([5, 3]);
+          ctx.beginPath();
+          ctx.moveTo(sE.x, sE.y);
+          ctx.lineTo(sB.x, sB.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 6C. Vertical Perpendicular Line EH from E down to CD (Introduced in Step 7, retained in Step 8)
+        if (s >= 7) {
+          ctx.save();
+          ctx.setLineDash([5, 3.5]);
+          ctx.strokeStyle = s === 7 ? COLORS.s7_result : '#6b7280';
+          ctx.lineWidth = s === 7 ? 2.4 : 1.35;
+          ctx.beginPath();
+          ctx.moveTo(sE.x, sE.y);
+          ctx.lineTo(sH.x, sH.y);
+          ctx.stroke();
+          ctx.restore();
+
+          // Right angle at foot H on CD
+          drawRightAngle(
+            ctx,
+            sH,
+            sE,
+            sC,
+            8,
+            s === 7 ? COLORS.s7_result : '#6b7280',
+            s === 7 ? 'rgba(67, 56, 202, 0.08)' : 'rgba(17, 24, 39, 0.04)'
+          );
+        }
+
+        // 7. Valley Crease Line CE
+        ctx.save();
+        ctx.setLineDash([6, 3, 1.5, 3]);
+        ctx.strokeStyle = s === 4 ? '#1d4ed8' : '#111827';
+        ctx.lineWidth = s === 4 ? 2.2 : 1.55;
+        ctx.beginPath();
+        ctx.moveTo(sE.x, sE.y);
+        ctx.lineTo(sC.x, sC.y);
+        ctx.stroke();
+        ctx.restore();
+
+        // 8. Right-angle symbols at A, D, and B'
+        drawRightAngle(ctx, sA, sE, sBPrime, 9, s === 6 ? '#d97706' : '#6b7280', 'rgba(17,24,39,0.03)');
+        drawRightAngle(ctx, sD, sBPrime, sC, 9, s === 5 ? '#059669' : '#6b7280', 'rgba(17,24,39,0.03)');
+        drawRightAngle(ctx, sBPrime, sE, sC, 9, s === 4 ? '#2563eb' : '#4b5563', 'rgba(17,24,39,0.04)');
+
+        // 9. Angles α and β (Shown from Step 3 onwards)
+        if (s >= 3) {
+          drawAngleArc(ctx, sC, sE, sBPrime, 25, 'α', {
+            strokeColor: s === 3 || s === 4 ? '#2563eb' : '#111827',
+            fillColor: s === 3 || s === 4 ? 'rgba(37, 99, 235, 0.16)' : 'rgba(17, 24, 39, 0.07)',
+            textColor: s === 3 || s === 4 ? '#1d4ed8' : '#111827',
+            labelOffset: 13,
+            highlight: s === 3 || s === 4
+          });
+
+          drawAngleArc(ctx, sC, sBPrime, sD, 25, 'β', {
+            strokeColor: s === 3 || s === 5 ? '#059669' : '#111827',
+            fillColor: s === 3 || s === 5 ? 'rgba(5, 150, 105, 0.16)' : 'rgba(17, 24, 39, 0.07)',
+            textColor: s === 3 || s === 5 ? '#047857' : '#111827',
+            labelOffset: 13,
+            highlight: s === 3 || s === 5,
+            doubleArc: true
+          });
+
+          drawAngleArc(ctx, sBPrime, sA, sE, 20, 'β', {
+            strokeColor: s === 3 || s === 6 ? '#d97706' : '#6b7280',
+            fillColor: s === 3 || s === 6 ? 'rgba(217, 119, 6, 0.16)' : 'rgba(17, 24, 39, 0.05)',
+            textColor: s === 3 || s === 6 ? '#b45309' : '#4b5563',
+            labelOffset: 12,
+            highlight: s === 3 || s === 6,
+            doubleArc: true
+          });
+        }
+
+        // 10. Segment Length Labels (Progressively revealed in Steps 4, 5, 6, 7, 8)
+        const fmt = (formula, numVal) => state.showNumeric ? `${formula} (${numVal.toFixed(2)})` : formula;
+
+        // Step 4+: CE = 1, B'E = sinα, B'C = cosα
+        if (s >= 4) {
+          drawSegmentLabel(ctx, sC, sE, 14, '1', {
+            color: s === 4 ? '#1d4ed8' : '#111827',
+            fontSize: 15,
+            bold: true
+          });
+
+          const c4 = s === 4 ? '#1d4ed8' : '#374151';
+          drawSegmentLabel(ctx, sBPrime, sE, -13, fmt('sinα', g.lengths.BPrimeE), {
+            color: s === 6 ? '#b45309' : c4,
+            fontSize: 11.5,
+            bold: s === 4 || s === 6,
+            angleAlign: true
+          });
+          drawSegmentLabel(ctx, sBPrime, sC, -13, fmt('cosα', g.lengths.BPrimeC), {
+            color: s === 5 ? '#047857' : c4,
+            fontSize: 11.5,
+            bold: s === 4 || s === 5,
+            angleAlign: true
+          });
+        }
+
+        // Step 5+: B'D = cosα sinβ, CD = cosα cosβ
+        if (s >= 5) {
+          const isS7 = s === 7;
+          const isS8 = s === 8;
+
+          drawSegmentLabel(ctx, sD, sBPrime, 32, fmt('cosα sinβ', g.lengths.BPrimeD), {
+            color: isS7 ? COLORS.s7_bPrimeD : (s === 5 ? '#047857' : '#374151'),
+            fontSize: 11,
+            bold: s === 5 || isS7,
+            badgeBg: isS7 ? '#f0fdf4' : null,
+            badgeBorder: isS7 ? '#86efac' : null
+          });
+
+          drawSegmentLabel(ctx, sC, sD, 18, fmt('cosα cosβ', g.lengths.CD), {
+            color: isS8 ? COLORS.s8_cd : (s === 5 ? '#047857' : '#374151'),
+            fontSize: 11.5,
+            bold: s === 5 || isS8,
+            badgeBg: isS8 ? '#fffbeb' : null,
+            badgeBorder: isS8 ? '#fcd34d' : null
+          });
+        }
+
+        // Step 6+: AB' = sinα cosβ, AE = sinα sinβ
+        if (s >= 6) {
+          const isS7 = s === 7;
+          const isS8 = s === 8;
+
+          drawSegmentLabel(ctx, sBPrime, sA, 32, fmt('sinα cosβ', g.lengths.ABPrime), {
+            color: isS7 ? COLORS.s7_abPrime : (s === 6 ? '#b45309' : '#374151'),
+            fontSize: 11,
+            bold: s === 6 || isS7,
+            badgeBg: isS7 ? '#eff6ff' : null,
+            badgeBorder: isS7 ? '#93c5fd' : null
+          });
+
+          drawSegmentLabel(ctx, sE, sA, 16, fmt('sinα sinβ', g.lengths.AE), {
+            color: isS8 ? COLORS.s8_ae : (s === 6 ? '#b45309' : '#374151'),
+            fontSize: 11,
+            bold: s === 6 || isS8,
+            badgeBg: isS8 ? '#fff1f2' : null,
+            badgeBorder: isS8 ? '#fda4af' : null
+          });
+        }
+
+        // Step 7: Vertical dimension indicator along perpendicular EH = sin(α+β)
+        if (s === 7) {
+          // Place vertical bracket along EH to the right of line EH
+          drawBracket(ctx, sE, sH, 10, fmt('sin(α+β)', g.lengths.AD), COLORS.s7_result, {
+            align: 'left',
+            textOffset: 8,
+            badgeBg: '#eef2ff',
+            badgeBorder: '#a5b4fc'
+          });
+        }
+
+        // Step 8: Top-right dimension indicator EB = cos(α+β)
+        if (s === 8) {
+          drawBracket(ctx, sB, sE, 14, fmt('cos(α+β)', g.lengths.EB), COLORS.s8_result, {
+            align: 'center',
+            textOffset: 15,
+            badgeBg: '#f5f3ff',
+            badgeBorder: '#c4b5fd'
+          });
+        }
+
+        // 11. Vertex Labels
+        drawVertex(ctx, sA, 'A', -11, -10);
+        drawVertex(ctx, sD, 'D', -11, 12);
+        drawVertex(ctx, sC, 'C', 11, 12);
+        drawVertex(ctx, sE, 'E', 0, -12);
+        drawVertex(ctx, sBPrime, "B'", -13, 0);
+        drawVertex(ctx, sB, 'B', 11, -10, true);
+        if (s >= 7) {
+          drawVertex(ctx, sH, 'H', 0, 13, s === 8);
+        }
+
+        ctx.restore();
+      }
+
+      // Update Step UI & Redraw Canvas
+      function setStep(newStep) {
+        state.step = Math.max(1, Math.min(STEPS.length, newStep));
+        const info = STEPS[state.step - 1];
+
+        headerStepIndicator.textContent = `ステップ ${state.step} / ${STEPS.length}`;
+        stepBadge.textContent = `ステップ ${state.step}`;
+        stepTitle.textContent = info.title;
+        stepDescription.innerHTML = info.html;
+        renderMathIn(stepDescription);
+
+        // Update step pill styles
+        stepPills.forEach((pill) => {
+          const pStep = parseInt(pill.getAttribute('data-step'), 10);
+          if (pStep === state.step) {
+            pill.className = 'step-pill h-7 rounded-md text-xs font-semibold border border-gray-900 bg-gray-900 text-white shadow-2xs';
+          } else if (pStep < state.step) {
+            pill.className = 'step-pill h-7 rounded-md text-xs font-medium border border-gray-300 bg-gray-100 text-gray-800 hover:bg-gray-200';
+          } else {
+            pill.className = 'step-pill h-7 rounded-md text-xs font-medium border border-gray-200 bg-white text-gray-400 hover:bg-gray-50';
+          }
+        });
+
+        btnPrev.disabled = state.step === 1;
+        btnNext.disabled = state.step === STEPS.length;
+
+        draw();
+      }
+
+      // Navigation Event Listeners
+      stepPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          const targetStep = parseInt(pill.getAttribute('data-step'), 10);
+          setStep(targetStep);
+        });
+      });
+
+      btnPrev.addEventListener('click', () => setStep(state.step - 1));
+      btnNext.addEventListener('click', () => setStep(state.step + 1));
+      btnReset.addEventListener('click', () => setStep(1));
+
+      btnToggleValues.addEventListener('click', () => {
+        state.showNumeric = !state.showNumeric;
+        btnToggleValues.textContent = state.showNumeric ? '数値: ON' : '数値: OFF';
+        if (state.showNumeric) {
+          btnToggleValues.classList.remove('border-gray-300', 'bg-white', 'text-gray-700');
+          btnToggleValues.classList.add('border-gray-900', 'bg-gray-900', 'text-white');
+        } else {
+          btnToggleValues.classList.remove('border-gray-900', 'bg-gray-900', 'text-white');
+          btnToggleValues.classList.add('border-gray-300', 'bg-white', 'text-gray-700');
+        }
+        draw();
+      });
+
+      // Responsive Canvas Resize Observer
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => draw());
+        ro.observe(container);
+      } else {
+        window.addEventListener('resize', draw);
+      }
+
+      // Initialize
+      window.addEventListener('load', () => {
+        setStep(1);
+      });
+    })();
+  </script>
+</body>
+</html>
