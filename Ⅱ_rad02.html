@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>三角比（ラジアン）演習シミュレーター</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- KaTeX（教科書レベルの美しいTeX数式レンダリング） -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* KaTeX数式表示の微調整 */
+    .katex {
+      font-size: 1.05em;
+    }
+    .question-math .katex {
+      font-size: 1.15em;
+    }
+    .ans-btn .katex {
+      font-size: 1.02em;
+    }
+    /* KaTeXの縦方向余白をボタン内に美しく収める */
+    .ans-btn .katex-display {
+      margin: 0;
+    }
+
+    /* 解答ボタンのタップアニメーションとフィードバック */
+    .ans-btn {
+      transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+      user-select: none;
+    }
+    .ans-btn:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+    .ans-btn-correct {
+      background-color: #18181b !important;
+      border-color: #18181b !important;
+      color: #ffffff !important;
+      box-shadow: 0 4px 12px rgba(24, 24, 27, 0.25);
+    }
+    .ans-btn-wrong {
+      background-color: #e11d48 !important;
+      border-color: #be123c !important;
+      color: #ffffff !important;
+      animation: shake 0.28s ease-in-out;
+    }
+    .ans-btn-reveal {
+      background-color: #f4f4f5 !important;
+      border-color: #18181b !important;
+      color: #18181b !important;
+      box-shadow: 0 0 0 2px #18181b;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.96) translateY(4px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.18s ease-out forwards;
+    }
+
+    /* タイムアタック用 +3 / -3 フローティング演出 */
+    @keyframes floatDelta {
+      0% {
+        opacity: 0;
+        transform: translateY(6px) scale(0.85);
+      }
+      20% {
+        opacity: 1;
+        transform: translateY(0px) scale(1.08);
+      }
+      75% {
+        opacity: 1;
+        transform: translateY(-10px) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-18px) scale(0.95);
+      }
+    }
+    .animate-time-delta {
+      animation: floatDelta 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start bg-zinc-100 text-zinc-900">
+
+  <!-- メインコンテナ（スマホ最適化・PCでも中央で美しく表示） -->
+  <div class="w-full max-w-2xl min-h-screen sm:min-h-0 sm:my-4 sm:rounded-3xl bg-white sm:shadow-xl sm:border sm:border-zinc-200 flex flex-col justify-between overflow-hidden relative">
+
+    <!-- トップヘッダー -->
+    <header class="px-4 py-3 border-b border-zinc-200 flex items-center justify-between bg-white/95 backdrop-blur sticky top-0 z-20">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-zinc-900 text-white flex items-center justify-center font-bold text-sm">
+          θ
+        </div>
+        <div>
+          <h1 class="text-sm font-bold text-zinc-900 leading-tight">三角比（ラジアン）演習</h1>
+          <p class="text-[11px] text-zinc-400 leading-tight">sin ・ cos ・ tan 即答トレーニング</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btn-open-ref" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-medium text-zinc-700 bg-zinc-100 hover:bg-zinc-200 active:scale-95 transition flex items-center gap-1 border border-zinc-200">
+          <svg class="w-3.5 h-3.5 text-zinc-900" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" stroke-width="2"></circle>
+            <path stroke-linecap="round" stroke-width="2" d="M12 3v18M3 12h18"></path>
+          </svg>
+          <span>単位円表</span>
+        </button>
+        <button id="btn-home" type="button" class="hidden px-2.5 py-1.5 rounded-xl text-xs font-medium text-zinc-700 bg-zinc-100 hover:bg-zinc-200 active:scale-95 transition border border-zinc-200">
+          中断
+        </button>
+      </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- 1. 設定・スタート画面 (Setup View)          -->
+    <!-- ========================================== -->
+    <main id="view-setup" class="flex-1 p-4 sm:p-5 flex flex-col justify-between gap-4 animate-pop">
+      <div class="space-y-4">
+
+        <!-- モード選択 -->
+        <section>
+          <label class="block text-xs font-bold text-zinc-500 uppercase tracking-wider mb-2">1. 演習モード</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" data-mode="standard" class="mode-card p-3 rounded-2xl border-2 border-zinc-900 bg-zinc-50 text-left transition relative">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold text-zinc-800 bg-zinc-200/80 px-2 py-0.5 rounded-full">10問演習</span>
+                <span class="w-4 h-4 rounded-full bg-zinc-900 text-white flex items-center justify-center text-[10px]">✓</span>
+              </div>
+              <div class="text-sm font-bold text-zinc-900">通常モード</div>
+              <div class="text-[11px] text-zinc-500 mt-0.5 leading-snug">解答後に単位円を確認して手動で次へ進む</div>
+            </button>
+
+            <button type="button" data-mode="timeattack" class="mode-card p-3 rounded-2xl border-2 border-zinc-200 bg-white hover:border-zinc-400 text-left transition relative">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold text-zinc-700 bg-zinc-100 px-2 py-0.5 rounded-full border border-zinc-200">最大30秒</span>
+                <span class="w-4 h-4 rounded-full border border-zinc-300 text-transparent flex items-center justify-center text-[10px]">✓</span>
+              </div>
+              <div class="text-sm font-bold text-zinc-900">タイムアタック</div>
+              <div class="text-[11px] text-zinc-500 mt-0.5 leading-snug">正解+2秒・3連続+5秒・ミス-3秒（上限30秒）</div>
+            </button>
+          </div>
+        </section>
+
+        <!-- レベル選択（3段階） -->
+        <section>
+          <label class="block text-xs font-bold text-zinc-500 uppercase tracking-wider mb-2">2. レベル（ラジアンの範囲）</label>
+          <div class="space-y-2">
+            <button type="button" data-level="1" class="level-card w-full p-3 rounded-2xl border-2 border-zinc-900 bg-zinc-50 flex items-center justify-between text-left transition">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-zinc-900 text-white">Level 1</span>
+                  <span class="text-sm font-bold text-zinc-900">基礎（0 〜 2π）</span>
+                </div>
+                <p class="text-xs text-zinc-500 mt-1">基本の有名角（π/6, π/4, π/3 刻みの1周分）</p>
+              </div>
+              <div class="level-check w-5 h-5 rounded-full bg-zinc-900 text-white flex items-center justify-center text-xs shrink-0">✓</div>
+            </button>
+
+            <button type="button" data-level="2" class="level-card w-full p-3 rounded-2xl border-2 border-zinc-200 bg-white hover:border-zinc-400 flex items-center justify-between text-left transition">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-zinc-200 text-zinc-800">Level 2</span>
+                  <span class="text-sm font-bold text-zinc-900">応用（−2π 〜 4π）</span>
+                </div>
+                <p class="text-xs text-zinc-500 mt-1">負の角（−π/6 等）や 2π を超える一般角（7π/3 等）</p>
+              </div>
+              <div class="level-check w-5 h-5 rounded-full border border-zinc-300 text-transparent flex items-center justify-center text-xs shrink-0">✓</div>
+            </button>
+
+            <button type="button" data-level="3" class="level-card w-full p-3 rounded-2xl border-2 border-zinc-200 bg-white hover:border-zinc-400 flex items-center justify-between text-left transition">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-zinc-200 text-zinc-800">Level 3</span>
+                  <span class="text-sm font-bold text-zinc-900">発展（−4π 〜 6π）</span>
+                </div>
+                <p class="text-xs text-zinc-500 mt-1">複数回転を含む広い範囲の動径から素早く換算</p>
+              </div>
+              <div class="level-check w-5 h-5 rounded-full border border-zinc-300 text-transparent flex items-center justify-center text-xs shrink-0">✓</div>
+            </button>
+          </div>
+        </section>
+
+        <!-- 出題関数フィルタ -->
+        <section>
+          <label class="block text-xs font-bold text-zinc-500 uppercase tracking-wider mb-2">3. 出題する三角比</label>
+          <div class="grid grid-cols-4 gap-2">
+            <button type="button" data-func="all" class="func-btn py-2 px-2 rounded-xl border-2 border-zinc-900 bg-zinc-900 text-white font-bold text-xs transition">
+              すべて
+            </button>
+            <button type="button" data-func="sin" class="func-btn py-2 px-2 rounded-xl border-2 border-zinc-200 bg-white text-zinc-600 font-bold text-xs transition">
+              sin のみ
+            </button>
+            <button type="button" data-func="cos" class="func-btn py-2 px-2 rounded-xl border-2 border-zinc-200 bg-white text-zinc-600 font-bold text-xs transition">
+              cos のみ
+            </button>
+            <button type="button" data-func="tan" class="func-btn py-2 px-2 rounded-xl border-2 border-zinc-200 bg-white text-zinc-600 font-bold text-xs transition">
+              tan のみ
+            </button>
+          </div>
+        </section>
+
+        <!-- 制限時間選択（通常モード用：3秒〜5秒・無制限） -->
+        <section id="time-limit-section" class="transition-opacity duration-200">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-bold text-zinc-500 uppercase tracking-wider">4. 1問あたりの制限時間</label>
+            <span id="time-limit-hint" class="text-[11px] text-zinc-600 font-medium">通常モードで有効</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <button type="button" data-time="3" class="time-btn py-2.5 rounded-xl border-2 border-zinc-900 bg-zinc-900 text-white font-bold text-xs sm:text-sm transition">3秒</button>
+            <button type="button" data-time="4" class="time-btn py-2.5 rounded-xl border-2 border-zinc-200 bg-white text-zinc-700 font-bold text-xs sm:text-sm transition">4秒</button>
+            <button type="button" data-time="5" class="time-btn py-2.5 rounded-xl border-2 border-zinc-200 bg-white text-zinc-700 font-bold text-xs sm:text-sm transition">5秒</button>
+            <button type="button" data-time="0" class="time-btn py-2.5 rounded-xl border-2 border-zinc-200 bg-white text-zinc-500 font-bold text-xs transition">無制限</button>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- スタートボタン -->
+      <div class="pt-2">
+        <button id="btn-start" type="button" class="w-full py-3.5 px-6 rounded-2xl bg-zinc-900 hover:bg-zinc-800 active:scale-[0.98] text-white font-bold text-base shadow-md transition flex items-center justify-center gap-2">
+          <span>演習をスタート</span>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+          </svg>
+        </button>
+      </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- 2. 演習プレイ画面 (Quiz View)               -->
+    <!-- ========================================== -->
+    <main id="view-quiz" class="hidden flex-1 flex flex-col justify-between p-3.5 sm:p-5 gap-3">
+
+      <!-- ステータスバー（問題番号・スコア・タイマー） -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-xs font-bold">
+          <div class="flex items-center gap-2">
+            <span id="badge-level" class="px-2 py-0.5 rounded-md bg-zinc-900 text-white">Lv.1</span>
+            <span id="progress-text" class="text-zinc-600">第 1 / 10 問</span>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <span id="streak-badge" class="hidden px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-800 text-[11px]">2連続</span>
+            <span class="text-zinc-600">正解: <strong id="score-text" class="text-zinc-900 text-sm">0</strong></span>
+            <!-- タイマー表示＋フローティング加減算演出コンテナ -->
+            <div class="relative inline-flex items-center">
+              <span id="timer-digital" class="font-mono text-sm px-2.5 py-0.5 rounded-lg bg-zinc-100 text-zinc-900 border border-zinc-200 min-w-[58px] text-center">3.0s</span>
+              <div id="timer-delta-container" class="pointer-events-none absolute -top-2 right-1 flex flex-col items-end z-30"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- タイムバー -->
+        <div class="w-full h-1.5 bg-zinc-100 rounded-full overflow-hidden">
+          <div id="timer-bar" class="h-full bg-zinc-900 rounded-full transition-none" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <!-- 問題カード ＋ 単位円ビジュアル -->
+      <div class="bg-zinc-50 border border-zinc-200 rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3 relative overflow-hidden min-h-[150px]">
+        <!-- 左側：問題数式とフィードバックメッセージ -->
+        <div class="flex-1 flex flex-col items-center justify-center text-center z-10 py-1">
+          <div class="text-[11px] font-semibold text-zinc-400 mb-1">次の値を求めよ</div>
+          <div id="question-display" class="question-math text-3xl sm:text-4xl font-bold text-zinc-900 tracking-tight my-1 min-h-[56px] flex items-center justify-center">
+            <!-- JSで数式を挿入 -->
+          </div>
+          <div id="feedback-banner" class="min-h-[26px] flex items-center justify-center text-xs sm:text-sm font-bold mt-1">
+            <!-- 正解・不正解メッセージ -->
+          </div>
+          <div id="coterminal-hint" class="min-h-[16px] text-[11px] font-medium text-zinc-500 mt-0.5"></div>
+        </div>
+
+        <!-- 右側：リアルタイム・単位円モニター -->
+        <div class="w-[128px] h-[128px] sm:w-[144px] sm:h-[144px] shrink-0 bg-white rounded-2xl border border-zinc-200 flex items-center justify-center relative">
+          <canvas id="unit-circle-canvas" class="w-full h-full block"></canvas>
+          <span id="circle-caption" class="absolute bottom-1.5 right-2 text-[9px] font-semibold text-zinc-400 pointer-events-none">単位円</span>
+        </div>
+      </div>
+
+      <!-- シンプルな3段構成の解答ボタンエリア -->
+      <div class="space-y-2.5">
+        <div id="answer-grid-container" class="space-y-2">
+          <!-- JSで3段（1段目: sin/cos正, 2段目: sin/cos負, 3段目: tan専用グループ）を生成 -->
+        </div>
+
+        <!-- 通常モード用：手動「次の問題へ」ボタンエリア -->
+        <div id="manual-next-area" class="pt-0.5">
+          <button type="button" id="btn-next-question" disabled class="w-full py-3 px-4 rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 text-zinc-400 font-bold text-sm flex items-center justify-center gap-1.5 transition">
+            <span>上のボタンから値を選択してください</span>
+          </button>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- 3. 結果・振り返り画面 (Result View)         -->
+    <!-- ========================================== -->
+    <main id="view-result" class="hidden flex-1 p-4 sm:p-5 flex flex-col justify-between gap-4 animate-pop overflow-y-auto">
+      <div class="space-y-4">
+        <!-- スコアサマリーカード -->
+        <div class="bg-zinc-900 rounded-3xl p-5 text-white text-center shadow-md">
+          <div id="result-mode-label" class="inline-block px-3 py-0.5 rounded-full bg-white/15 text-xs font-bold mb-2">
+            通常モード・Level 1
+          </div>
+          <div class="text-4xl sm:text-5xl font-extrabold tracking-tight my-1">
+            <span id="result-score">8</span>
+            <span id="result-total-wrap" class="text-xl font-semibold text-zinc-400">/ 10 問</span>
+          </div>
+          <div id="result-rank-badge" class="text-sm font-bold text-zinc-200 mt-1">
+            素晴らしい精度です！
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-white/15 text-center">
+            <div>
+              <div class="text-[10px] text-zinc-400">正答率</div>
+              <div id="result-accuracy" class="text-base font-bold">80%</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-zinc-400">平均解答時間</div>
+              <div id="result-avg-time" class="text-base font-bold">1.8秒</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-zinc-400">最大連続正解</div>
+              <div id="result-max-streak" class="text-base font-bold">5連続</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 解答履歴リスト -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xs font-bold text-zinc-500 uppercase tracking-wider">出題履歴と振り返り</h2>
+            <span class="text-[11px] text-zinc-400">タップで単位円を確認</span>
+          </div>
+          <div id="history-list" class="space-y-1.5 max-h-[250px] overflow-y-auto pr-1">
+            <!-- JSで履歴を生成 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- アクションボタン -->
+      <div class="grid grid-cols-2 gap-2.5 pt-2">
+        <button id="btn-back-setup" type="button" class="py-3 px-4 rounded-2xl border-2 border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-700 font-bold text-sm transition">
+          設定に戻る
+        </button>
+        <button id="btn-retry" type="button" class="py-3 px-4 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-sm transition">
+          もう一度挑戦
+        </button>
+      </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- モーダル：単位円・値一覧確認 (Reference)    -->
+    <!-- ========================================== -->
+    <div id="modal-ref" class="hidden fixed inset-0 z-50 bg-zinc-950/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-zinc-200 overflow-hidden flex flex-col max-h-[88vh] animate-pop">
+        <div class="px-4 py-3 border-b border-zinc-200 flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-zinc-900">単位円と有名角の三角比</h3>
+            <p class="text-[11px] text-zinc-500">円周上の点をタップすると sin・cos・tan を確認できます</p>
+          </div>
+          <button id="btn-close-ref" type="button" class="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-700 flex items-center justify-center font-bold">
+            ✕
+          </button>
+        </div>
+
+        <div class="p-4 flex flex-col items-center gap-3 overflow-y-auto">
+          <div class="w-[240px] h-[240px] bg-zinc-50 rounded-2xl border border-zinc-200 p-1 relative">
+            <canvas id="ref-circle-canvas" class="w-full h-full block cursor-pointer"></canvas>
+          </div>
+
+          <div id="ref-info-box" class="w-full bg-zinc-50 border border-zinc-200 rounded-2xl p-3 text-center">
+            <div class="text-xs text-zinc-500 mb-1">選択中の角度: <strong id="ref-angle-label" class="text-zinc-900 text-base">π / 6 (30°)</strong></div>
+            <div class="grid grid-cols-3 gap-2 mt-2">
+              <div class="bg-white rounded-xl p-2 border border-zinc-200">
+                <div class="text-[10px] font-bold text-rose-600">sin θ (y座標)</div>
+                <div id="ref-sin-val" class="text-base font-bold text-zinc-900 mt-0.5">1/2</div>
+              </div>
+              <div class="bg-white rounded-xl p-2 border border-zinc-200">
+                <div class="text-[10px] font-bold text-blue-600">cos θ (x座標)</div>
+                <div id="ref-cos-val" class="text-base font-bold text-zinc-900 mt-0.5">√3/2</div>
+              </div>
+              <div class="bg-white rounded-xl p-2 border border-zinc-200">
+                <div class="text-[10px] font-bold text-emerald-600">tan θ (傾き)</div>
+                <div id="ref-tan-val" class="text-base font-bold text-zinc-900 mt-0.5">1/√3</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /**
+     * 三角比（ラジアン）演習シミュレーター
+     * - 0〜2π（Level 1）、-2π〜4π（Level 2）、-4π〜6π（Level 3）の有名角を生成
+     * - 3段構成のシンプルな白黒基調ボタン配置（sin/cos正・sin/cos負・tan特有グループ）
+     * - 通常モード（10問・制限時間3〜5秒/無制限・手動次へ進行）＆ 30秒スタートタイムアタック
+     */
+
+    // ==========================================
+    // 1. 数学データ定義（有名角と三角比の厳密値）
+    // ==========================================
+    const BASE_ANGLES = [
+      { k12: 0,  num: 0,  den: 1, sin: '0',       cos: '1',       tan: '0' },
+      { k12: 2,  num: 1,  den: 6, sin: '1/2',     cos: '√3/2',    tan: '1/√3' },
+      { k12: 3,  num: 1,  den: 4, sin: '1/√2',    cos: '1/√2',    tan: '1' },
+      { k12: 4,  num: 1,  den: 3, sin: '√3/2',    cos: '1/2',     tan: '√3' },
+      { k12: 6,  num: 1,  den: 2, sin: '1',       cos: '0',       tan: 'none' },
+      { k12: 8,  num: 2,  den: 3, sin: '√3/2',    cos: '-1/2',    tan: '-√3' },
+      { k12: 9,  num: 3,  den: 4, sin: '1/√2',    cos: '-1/√2',   tan: '-1' },
+      { k12: 10, num: 5,  den: 6, sin: '1/2',     cos: '-√3/2',   tan: '-1/√3' },
+      { k12: 12, num: 1,  den: 1, sin: '0',       cos: '-1',      tan: '0' },
+      { k12: 14, num: 7,  den: 6, sin: '-1/2',    cos: '-√3/2',   tan: '1/√3' },
+      { k12: 15, num: 5,  den: 4, sin: '-1/√2',   cos: '-1/√2',   tan: '1' },
+      { k12: 16, num: 4,  den: 3, sin: '-√3/2',   cos: '-1/2',    tan: '√3' },
+      { k12: 18, num: 3,  den: 2, sin: '-1',      cos: '0',       tan: 'none' },
+      { k12: 20, num: 5,  den: 3, sin: '-√3/2',   cos: '1/2',     tan: '-√3' },
+      { k12: 21, num: 7,  den: 4, sin: '-1/√2',   cos: '1/√2',    tan: '-1' },
+      { k12: 22, num: 11, den: 6, sin: '-1/2',    cos: '√3/2',    tan: '-1/√3' }
+    ];
+
+    // 3段構成の解答ボタン定義（3段とも同一セルサイズ・見出しラベルなし）
+    const ANSWER_ROWS = [
+      {
+        colsClass: 'grid-cols-5',
+        values: ['0', '1/2', '1/√2', '√3/2', '1']
+      },
+      {
+        colsClass: 'grid-cols-5',
+        values: ['0', '-1/2', '-1/√2', '-√3/2', '-1']
+      },
+      {
+        colsClass: 'grid-cols-5',
+        values: ['1/√3', '√3', '-1/√3', '-√3', 'none']
+      }
+    ];
+
+    // 最大公約数
+    function gcd(a, b) {
+      a = Math.abs(a);
+      b = Math.abs(b);
+      while (b !== 0) {
+        const t = b;
+        b = a % b;
+        a = t;
+      }
+      return a;
+    }
+
+    // TeX文字列をKaTeXでHTMLに変換するヘルパー（フォールバック付き）
+    function renderTex(texStr, displayMode = false) {
+      if (window.katex) {
+        try {
+          return window.katex.renderToString(texStr, {
+            throwOnError: false,
+            displayMode: displayMode
+          });
+        } catch (e) {
+          // フォールバック
+        }
+      }
+      return `<span>${texStr}</span>`;
+    }
+
+    // 厳密値の文字列（例: "-√3/2", "1/√2", "none"）を美しいTeX数式に変換
+    function formatValueHTML(val) {
+      if (val === 'none') return '<span class="text-xs sm:text-sm font-bold">なし</span>';
+      if (val === '0' || val === '1') return renderTex(val);
+      if (val === '-1') return renderTex('-1');
+
+      let str = String(val);
+      let isNeg = false;
+      if (str.startsWith('-')) {
+        isNeg = true;
+        str = str.slice(1);
+      }
+
+      const toTexPart = (part) => {
+        if (part.startsWith('√')) {
+          return `\\sqrt{${part.slice(1)}}`;
+        }
+        return part;
+      };
+
+      const sign = isNeg ? '-' : '';
+      if (str.includes('/')) {
+        const [num, den] = str.split('/');
+        return renderTex(`${sign}\\dfrac{${toTexPart(num)}}{${toTexPart(den)}}`);
+      }
+
+      return renderTex(`${sign}${toTexPart(str)}`);
+    }
+
+    // ラジアン分数（num * π / den）をTeX文字列に変換
+    function buildRadianTex(num, den, useDfrac = true) {
+      if (num === 0) return '0';
+      const isNeg = num < 0;
+      const absNum = Math.abs(num);
+      const sign = isNeg ? '-' : '';
+      const numStr = absNum === 1 ? '\\pi' : `${absNum}\\pi`;
+
+      if (den === 1) {
+        return `${sign}${numStr}`;
+      }
+      const fracCmd = useDfrac ? '\\dfrac' : '\\frac';
+      return `${sign}${fracCmd}{${numStr}}{${den}}`;
+    }
+
+    // 単体のラジアン表示（単位円モーダルやヒント用）
+    function formatRadianHTML(num, den, useDfrac = true) {
+      return renderTex(buildRadianTex(num, den, useDfrac));
+    }
+
+    // 教科書スタイルの三角比数式（正・0はカッコなし、負の角のみカッコ付き）
+    function formatTrigQuestionHTML(func, num, den, useDfrac = true) {
+      const radTex = buildRadianTex(num, den, useDfrac);
+      if (num < 0) {
+        // 負の角度のときだけ教科書通りにカッコをつける: \sin\left(-\dfrac{\pi}{6}\right)
+        return renderTex(`\\${func}\\left(${radTex}\\right)`);
+      }
+      // 0 や正の角度はカッコを外してスッキリ表示: \sin 2\pi, \sin\dfrac{\pi}{6}
+      const spacer = den === 1 ? ' ' : '';
+      return renderTex(`\\${func}${spacer}${radTex}`);
+    }
+
+    // ==========================================
+    // 2. アプリケーション状態管理
+    // ==========================================
+    const state = {
+      mode: 'standard',          // 'standard' (10問) | 'timeattack' (30秒スタート)
+      level: 1,                  // 1: 0〜2π | 2: -2π〜4π | 3: -4π〜6π
+      funcFilter: 'all',         // 'all' | 'sin' | 'cos' | 'tan'
+      timeLimit: 3,              // 通常モードの1問あたり制限時間（秒）。0は無制限
+
+      isPlaying: false,
+      isAnsweringLocked: false,
+      questionIndex: 0,
+      totalQuestions: 10,
+      score: 0,
+      streak: 0,
+      maxStreak: 0,
+      currentQuestion: null,
+      lastQuestionKey: '',
+      history: [],
+
+      // タイマー関連
+      timerRAF: null,
+      questionStartTime: 0,
+      modeStartTime: 0,
+      timeAttackDuration: 30000, // タイムアタック初期＆最大持ち時間: 30秒 (30000ms)
+      timeAttackBonusMs: 0,      // 正解(+2秒) / 3連続正解(+5秒) / ミス(-3秒) の累積加減算ミリ秒
+      autoNextTimeout: null,
+
+      // 単位円リファレンス選択状態
+      refSelectedBaseIndex: 1
+    };
+
+    // ==========================================
+    // 3. DOM要素の取得
+    // ==========================================
+    const views = {
+      setup: document.getElementById('view-setup'),
+      quiz: document.getElementById('view-quiz'),
+      result: document.getElementById('view-result')
+    };
+
+    const el = {
+      btnHome: document.getElementById('btn-home'),
+      btnStart: document.getElementById('btn-start'),
+      btnRetry: document.getElementById('btn-retry'),
+      btnBackSetup: document.getElementById('btn-back-setup'),
+      btnOpenRef: document.getElementById('btn-open-ref'),
+      btnCloseRef: document.getElementById('btn-close-ref'),
+      modalRef: document.getElementById('modal-ref'),
+
+      timeLimitSection: document.getElementById('time-limit-section'),
+      timeLimitHint: document.getElementById('time-limit-hint'),
+
+      badgeLevel: document.getElementById('badge-level'),
+      progressText: document.getElementById('progress-text'),
+      streakBadge: document.getElementById('streak-badge'),
+      scoreText: document.getElementById('score-text'),
+      timerDigital: document.getElementById('timer-digital'),
+      timerDeltaContainer: document.getElementById('timer-delta-container'),
+      timerBar: document.getElementById('timer-bar'),
+
+      questionDisplay: document.getElementById('question-display'),
+      feedbackBanner: document.getElementById('feedback-banner'),
+      coterminalHint: document.getElementById('coterminal-hint'),
+      answerGridContainer: document.getElementById('answer-grid-container'),
+      manualNextArea: document.getElementById('manual-next-area'),
+      btnNextQuestion: document.getElementById('btn-next-question'),
+      unitCircleCanvas: document.getElementById('unit-circle-canvas'),
+      circleCaption: document.getElementById('circle-caption'),
+
+      resultModeLabel: document.getElementById('result-mode-label'),
+      resultScore: document.getElementById('result-score'),
+      resultTotalWrap: document.getElementById('result-total-wrap'),
+      resultRankBadge: document.getElementById('result-rank-badge'),
+      resultAccuracy: document.getElementById('result-accuracy'),
+      resultAvgTime: document.getElementById('result-avg-time'),
+      resultMaxStreak: document.getElementById('result-max-streak'),
+      historyList: document.getElementById('history-list'),
+
+      refCircleCanvas: document.getElementById('ref-circle-canvas'),
+      refAngleLabel: document.getElementById('ref-angle-label'),
+      refSinVal: document.getElementById('ref-sin-val'),
+      refCosVal: document.getElementById('ref-cos-val'),
+      refTanVal: document.getElementById('ref-tan-val')
+    };
+
+    // ==========================================
+    // 4. 画面切り替え & 設定UI制御
+    // ==========================================
+    function switchView(target) {
+      Object.keys(views).forEach(k => {
+        views[k].classList.toggle('hidden', k !== target);
+      });
+      el.btnHome.classList.toggle('hidden', target !== 'quiz');
+    }
+
+    function updateSetupUI() {
+      // モード選択カード
+      document.querySelectorAll('.mode-card').forEach(btn => {
+        const active = btn.dataset.mode === state.mode;
+        btn.classList.toggle('border-zinc-900', active);
+        btn.classList.toggle('bg-zinc-50', active);
+        btn.classList.toggle('border-zinc-200', !active);
+        btn.classList.toggle('bg-white', !active);
+        const check = btn.querySelector('span:last-child');
+        if (check) {
+          check.classList.toggle('bg-zinc-900', active);
+          check.classList.toggle('text-white', active);
+          check.classList.toggle('border', !active);
+          check.classList.toggle('border-zinc-300', !active);
+          check.classList.toggle('text-transparent', !active);
+        }
+      });
+
+      // タイムアタック時は1問あたりの制限時間セクションを半透明化
+      if (state.mode === 'timeattack') {
+        el.timeLimitSection.classList.add('opacity-45', 'pointer-events-none');
+        el.timeLimitHint.textContent = 'タイムアタック中は持ち時間30秒スタート';
+      } else {
+        el.timeLimitSection.classList.remove('opacity-45', 'pointer-events-none');
+        el.timeLimitHint.textContent = '通常モードで有効';
+      }
+
+      // レベル選択カード
+      document.querySelectorAll('.level-card').forEach(btn => {
+        const active = Number(btn.dataset.level) === state.level;
+        btn.classList.toggle('border-zinc-900', active);
+        btn.classList.toggle('bg-zinc-50', active);
+        btn.classList.toggle('border-zinc-200', !active);
+        btn.classList.toggle('bg-white', !active);
+        const check = btn.querySelector('.level-check');
+        if (check) {
+          check.classList.toggle('bg-zinc-900', active);
+          check.classList.toggle('text-white', active);
+          check.classList.toggle('border', !active);
+          check.classList.toggle('border-zinc-300', !active);
+          check.classList.toggle('text-transparent', !active);
+        }
+      });
+
+      // 出題関数ボタン
+      document.querySelectorAll('.func-btn').forEach(btn => {
+        const active = btn.dataset.func === state.funcFilter;
+        btn.classList.toggle('border-zinc-900', active);
+        btn.classList.toggle('bg-zinc-900', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-zinc-200', !active);
+        btn.classList.toggle('bg-white', !active);
+        btn.classList.toggle('text-zinc-600', !active);
+      });
+
+      // 制限時間ボタン
+      document.querySelectorAll('.time-btn').forEach(btn => {
+        const active = Number(btn.dataset.time) === state.timeLimit;
+        btn.classList.toggle('border-zinc-900', active);
+        btn.classList.toggle('bg-zinc-900', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-zinc-200', !active);
+        btn.classList.toggle('bg-white', !active);
+        btn.classList.toggle('text-zinc-700', !active && btn.dataset.time !== '0');
+        btn.classList.toggle('text-zinc-500', !active && btn.dataset.time === '0');
+      });
+    }
+
+    // 設定イベント登録
+    document.querySelectorAll('.mode-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.mode = btn.dataset.mode;
+        updateSetupUI();
+      });
+    });
+    document.querySelectorAll('.level-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.level = Number(btn.dataset.level);
+        updateSetupUI();
+      });
+    });
+    document.querySelectorAll('.func-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.funcFilter = btn.dataset.func;
+        updateSetupUI();
+      });
+    });
+    document.querySelectorAll('.time-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.timeLimit = Number(btn.dataset.time);
+        updateSetupUI();
+      });
+    });
+
+    // ==========================================
+    // 5. シンプルな3段構成の解答UI生成
+    // ==========================================
+    function buildAnswerGridUI() {
+      el.answerGridContainer.innerHTML = '';
+
+      ANSWER_ROWS.forEach(row => {
+        const grid = document.createElement('div');
+        grid.className = `grid ${row.colsClass} gap-1.5 sm:gap-2`;
+
+        row.values.forEach(val => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.val = val;
+          btn.className = 'ans-btn h-[50px] sm:h-[54px] rounded-xl border-2 font-bold text-base sm:text-lg flex items-center justify-center shadow-2xs bg-white border-zinc-300 text-zinc-900 hover:border-zinc-900 hover:bg-zinc-50';
+          btn.innerHTML = formatValueHTML(val);
+          btn.addEventListener('click', () => handleAnswer(val));
+          grid.appendChild(btn);
+        });
+
+        el.answerGridContainer.appendChild(grid);
+      });
+
+      // モードに応じて「次の問題へ」ボタンエリアの表示を切り替え
+      if (state.mode === 'standard') {
+        el.manualNextArea.classList.remove('hidden');
+        setNextButtonState('waiting');
+      } else {
+        el.manualNextArea.classList.add('hidden');
+      }
+    }
+
+    function setNextButtonState(mode, label = '次の問題へ →') {
+      const nextBtn = el.btnNextQuestion;
+      if (!nextBtn) return;
+      if (mode === 'waiting') {
+        nextBtn.disabled = true;
+        nextBtn.className = 'w-full py-3 px-4 rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 text-zinc-400 font-bold text-sm flex items-center justify-center gap-1.5 transition';
+        nextBtn.innerHTML = `<span>上のボタンから値を選択してください</span>`;
+      } else if (mode === 'ready') {
+        nextBtn.disabled = false;
+        nextBtn.className = 'w-full py-3.5 px-6 rounded-2xl border-2 border-zinc-900 bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-base flex items-center justify-center gap-2 shadow-md active:scale-[0.98] transition cursor-pointer animate-pop';
+        nextBtn.innerHTML = `<span>${label}</span>`;
+      }
+    }
+
+    // タイムアタック用：タイマー付近に「+3」「-3」のさりげないフローティング演出を出す
+    function showTimeDeltaAnimation(deltaSeconds) {
+      if (!el.timerDeltaContainer) return;
+      const badge = document.createElement('span');
+      const isPositive = deltaSeconds > 0;
+      badge.textContent = isPositive ? `+${deltaSeconds}` : `${deltaSeconds}`;
+      badge.className = `animate-time-delta font-mono font-extrabold text-sm sm:text-base px-1.5 py-0.5 rounded-md shadow-xs ${
+        isPositive
+          ? 'text-emerald-600 bg-emerald-50/95 border border-emerald-200'
+          : 'text-rose-600 bg-rose-50/95 border border-rose-200'
+      }`;
+      el.timerDeltaContainer.appendChild(badge);
+      setTimeout(() => {
+        badge.remove();
+      }, 1000);
+    }
+
+    // ==========================================
+    // 6. 問題生成ロジック（レベル1〜3）
+    // ==========================================
+    function generateQuestion() {
+      const funcs = state.funcFilter === 'all' ? ['sin', 'cos', 'tan'] : [state.funcFilter];
+      let candidate = null;
+
+      // 連続して全く同じ問題が出ないように最大10回リトライ
+      for (let attempt = 0; attempt < 10; attempt++) {
+        const func = funcs[Math.floor(Math.random() * funcs.length)];
+        const base = BASE_ANGLES[Math.floor(Math.random() * BASE_ANGLES.length)];
+
+        // レベルに応じた回転数ターン (turns * 2π) を決定
+        let turn = 0;
+        if (state.level === 1) {
+          // 0 〜 2π（たまに 2π 自体も出題）
+          turn = (base.k12 === 0 && Math.random() < 0.35) ? 1 : 0;
+        } else if (state.level === 2) {
+          // -2π 〜 4π（負の角や2π以上を優先的に出題）
+          const turnsPool = [-1, -1, 0, 1, 1];
+          turn = turnsPool[Math.floor(Math.random() * turnsPool.length)];
+        } else {
+          // Level 3: -4π 〜 6π
+          const turnsPool = [-2, -2, -1, 1, 2, 2];
+          turn = turnsPool[Math.floor(Math.random() * turnsPool.length)];
+        }
+
+        // totalK12 * (π / 12) を約分して num * π / den にする
+        const totalK12 = base.k12 + turn * 24;
+        let num = 0;
+        let den = 1;
+        if (totalK12 !== 0) {
+          const g = gcd(totalK12, 12);
+          num = totalK12 / g;
+          den = 12 / g;
+        }
+
+        const key = `${func}_${num}_${den}`;
+        candidate = {
+          key,
+          func,
+          num,
+          den,
+          base,
+          turn,
+          radianValue: (totalK12 * Math.PI) / 12,
+          correctAnswer: base[func]
+        };
+
+        if (key !== state.lastQuestionKey) break;
+      }
+
+      state.lastQuestionKey = candidate.key;
+      return candidate;
+    }
+
+    // ==========================================
+    // 7. 単位円描画エンジン (Canvas)
+    // ==========================================
+    function drawUnitCircle(canvas, options = {}) {
+      if (!canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const size = Math.min(rect.width || 126, rect.height || 126);
+      if (size <= 0) return;
+
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const cx = size / 2;
+      const cy = size / 2;
+      const r = size * 0.36;
+
+      ctx.clearRect(0, 0, size, size);
+
+      // 背景グリッド（薄い十字軸）
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(8, cy);
+      ctx.lineTo(size - 8, cy);
+      ctx.moveTo(cx, 8);
+      ctx.lineTo(cx, size - 8);
+      ctx.stroke();
+
+      // x = 1 の接線ガイド（tan表示時）
+      if (options.func === 'tan' && options.reveal) {
+        ctx.save();
+        ctx.setLineDash([2, 2]);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx + r, 6);
+        ctx.lineTo(cx + r, size - 6);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 単位円本体
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 16個の有名角の小さな目盛り点
+      BASE_ANGLES.forEach((b, idx) => {
+        const ang = (b.k12 * Math.PI) / 12;
+        const px = cx + r * Math.cos(ang);
+        const py = cy - r * Math.sin(ang);
+        ctx.fillStyle = (options.interactive && options.selectedIndex === idx) ? '#4f46e5' : '#94a3b8';
+        ctx.beginPath();
+        ctx.arc(px, py, (options.interactive && options.selectedIndex === idx) ? 4 : 2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 未解答（クイズ出題中）はヒントになりすぎないよう軸と円のみ表示（または関数ヒントのみ）
+      if (!options.reveal) {
+        // どの軸・値を見るかの軽いガイド表示
+        if (options.func === 'sin') {
+          ctx.fillStyle = '#f43f5e';
+          ctx.font = 'bold 10px Inter, sans-serif';
+          ctx.fillText('y', cx + 4, 15);
+        } else if (options.func === 'cos') {
+          ctx.fillStyle = '#2563eb';
+          ctx.font = 'bold 10px Inter, sans-serif';
+          ctx.fillText('x', size - 14, cy - 4);
+        } else if (options.func === 'tan') {
+          ctx.fillStyle = '#059669';
+          ctx.font = 'bold 10px Inter, sans-serif';
+          ctx.fillText('傾き', size - 25, 15);
+        }
+        return;
+      }
+
+      // 解答後（または単位円表）：動径とsin/cos/tanの視覚化
+      const theta = options.radianValue || 0;
+      const cosVal = Math.cos(theta);
+      const sinVal = Math.sin(theta);
+      const px = cx + r * cosVal;
+      const py = cy - r * sinVal;
+
+      // 回転角の弧（渦巻き対応）
+      const turn = options.turn || 0;
+      if (Math.abs(theta) > 0.01) {
+        ctx.strokeStyle = 'rgba(99, 102, 241, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        const steps = Math.max(16, Math.ceil(Math.abs(theta) * 10));
+        for (let i = 0; i <= steps; i++) {
+          const t = (theta * i) / steps;
+          const spiralR = r * 0.24 + Math.abs(t) * 1.1;
+          const clampedR = Math.min(spiralR, r * 0.52);
+          const ax = cx + clampedR * Math.cos(t);
+          const ay = cy - clampedR * Math.sin(t);
+          if (i === 0) ctx.moveTo(ax, ay);
+          else ctx.lineTo(ax, ay);
+        }
+        ctx.stroke();
+      }
+
+      // 動径（原点から円周上の点へ）
+      ctx.strokeStyle = '#18181b';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(px, py);
+      ctx.stroke();
+
+      // 関数ごとの強調ハイライト
+      if (options.func === 'sin' || options.showAll) {
+        // y座標への垂線＆太線
+        ctx.save();
+        ctx.setLineDash([2, 2]);
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(cx, py);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx, py);
+        ctx.stroke();
+      }
+
+      if (options.func === 'cos' || options.showAll) {
+        // x座標への垂線＆太線
+        ctx.save();
+        ctx.setLineDash([2, 2]);
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px, cy);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(px, cy);
+        ctx.stroke();
+      }
+
+      if (options.func === 'tan') {
+        // x=1 との交点（存在する場合）
+        if (Math.abs(cosVal) > 1e-6) {
+          const tanVal = sinVal / cosVal;
+          const tx = cx + r;
+          const ty = cy - r * tanVal;
+          const clampedTy = Math.max(4, Math.min(size - 4, ty));
+
+          ctx.save();
+          ctx.setLineDash([2, 2]);
+          ctx.strokeStyle = '#10b981';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(tx, clampedTy);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.strokeStyle = '#059669';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(cx + r, cy);
+          ctx.lineTo(cx + r, clampedTy);
+          ctx.stroke();
+        }
+      }
+
+      // 円周上の動点P
+      ctx.fillStyle = '#18181b';
+      ctx.beginPath();
+      ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    // ==========================================
+    // 8. ゲーム進行・タイマー・解答処理
+    // ==========================================
+    function startGame() {
+      stopAllTimers();
+      state.isPlaying = true;
+      state.isAnsweringLocked = false;
+      state.questionIndex = 0;
+      state.score = 0;
+      state.streak = 0;
+      state.maxStreak = 0;
+      state.history = [];
+      state.lastQuestionKey = '';
+      state.timeAttackBonusMs = 0;
+
+      el.badgeLevel.textContent = `Lv.${state.level}`;
+      el.scoreText.textContent = '0';
+      el.streakBadge.classList.add('hidden');
+      if (el.timerDeltaContainer) el.timerDeltaContainer.innerHTML = '';
+
+      buildAnswerGridUI();
+      switchView('quiz');
+
+      if (state.mode === 'timeattack') {
+        state.modeStartTime = performance.now();
+      }
+
+      advanceQuestion();
+    }
+
+    function stopAllTimers() {
+      if (state.timerRAF) {
+        cancelAnimationFrame(state.timerRAF);
+        state.timerRAF = null;
+      }
+      if (state.autoNextTimeout) {
+        clearTimeout(state.autoNextTimeout);
+        state.autoNextTimeout = null;
+      }
+    }
+
+    function advanceQuestion() {
+      if (!state.isPlaying) return;
+
+      // 通常モードの終了判定
+      if (state.mode === 'standard' && state.questionIndex >= state.totalQuestions) {
+        finishGame();
+        return;
+      }
+
+      state.questionIndex += 1;
+      state.isAnsweringLocked = false;
+      state.currentQuestion = generateQuestion();
+      state.questionStartTime = performance.now();
+
+      // ヘッダー更新
+      if (state.mode === 'standard') {
+        el.progressText.textContent = `第 ${state.questionIndex} / ${state.totalQuestions} 問`;
+      } else {
+        el.progressText.textContent = `第 ${state.questionIndex} 問目`;
+      }
+
+      // 問題表示（教科書スタイルのTeX表記：正の角はカッコなし、負の角のみカッコ付き）
+      const q = state.currentQuestion;
+      el.questionDisplay.innerHTML = formatTrigQuestionHTML(q.func, q.num, q.den, true);
+      el.feedbackBanner.innerHTML = '';
+      el.coterminalHint.textContent = '';
+      el.circleCaption.textContent = q.func === 'sin' ? 'y座標' : (q.func === 'cos' ? 'x座標' : '傾き');
+
+      // ボタンリセット
+      document.querySelectorAll('.ans-btn').forEach(btn => {
+        btn.disabled = false;
+        btn.classList.remove('ans-btn-correct', 'ans-btn-wrong', 'ans-btn-reveal', 'opacity-45');
+      });
+      if (state.mode === 'standard') {
+        setNextButtonState('waiting');
+      }
+
+      // 未解答状態の単位円（軸ガイドのみ）を描画
+      drawUnitCircle(el.unitCircleCanvas, {
+        reveal: false,
+        func: q.func
+      });
+
+      // タイマーループ開始
+      startTimerLoop();
+    }
+
+    function startTimerLoop() {
+      if (state.timerRAF) cancelAnimationFrame(state.timerRAF);
+
+      const tick = (now) => {
+        if (!state.isPlaying) return;
+
+        if (state.mode === 'timeattack') {
+          const elapsed = now - state.modeStartTime;
+          const totalAvailable = state.timeAttackDuration + state.timeAttackBonusMs;
+          const remaining = Math.max(0, totalAvailable - elapsed);
+          const ratio = Math.min(1, remaining / state.timeAttackDuration);
+
+          el.timerDigital.textContent = `${(remaining / 1000).toFixed(1)}s`;
+          el.timerBar.style.width = `${ratio * 100}%`;
+
+          if (remaining <= 8000) {
+            el.timerBar.className = 'h-full bg-rose-600 rounded-full';
+            el.timerDigital.className = 'font-mono text-sm px-2.5 py-0.5 rounded-lg bg-rose-100 text-rose-700 font-bold min-w-[58px] text-center';
+          } else {
+            el.timerBar.className = 'h-full bg-zinc-900 rounded-full';
+            el.timerDigital.className = 'font-mono text-sm px-2.5 py-0.5 rounded-lg bg-zinc-100 text-zinc-900 border border-zinc-200 font-bold min-w-[58px] text-center';
+          }
+
+          if (remaining <= 0) {
+            finishGame();
+            return;
+          }
+          state.timerRAF = requestAnimationFrame(tick);
+        } else {
+          // 通常モード（1問ごとの制限時間：3秒〜5秒・無制限）
+          if (state.isAnsweringLocked) return;
+
+          if (state.timeLimit === 0) {
+            el.timerDigital.textContent = '無制限';
+            el.timerDigital.className = 'font-mono text-xs px-2.5 py-0.5 rounded-lg bg-zinc-100 text-zinc-600 border border-zinc-200 min-w-[58px] text-center';
+            el.timerBar.style.width = '100%';
+            el.timerBar.className = 'h-full bg-zinc-900 rounded-full';
+            return;
+          }
+
+          const limitMs = state.timeLimit * 1000;
+          const elapsed = now - state.questionStartTime;
+          const remaining = Math.max(0, limitMs - elapsed);
+          const ratio = remaining / limitMs;
+
+          el.timerDigital.textContent = `${(remaining / 1000).toFixed(1)}s`;
+          el.timerBar.style.width = `${ratio * 100}%`;
+
+          if (ratio < 0.3) {
+            el.timerBar.className = 'h-full bg-rose-600 rounded-full';
+            el.timerDigital.className = 'font-mono text-sm px-2.5 py-0.5 rounded-lg bg-rose-100 text-rose-700 font-bold min-w-[58px] text-center';
+          } else {
+            el.timerBar.className = 'h-full bg-zinc-900 rounded-full';
+            el.timerDigital.className = 'font-mono text-sm px-2.5 py-0.5 rounded-lg bg-zinc-100 text-zinc-900 border border-zinc-200 min-w-[58px] text-center';
+          }
+
+          if (remaining <= 0) {
+            handleAnswer(null, true); // 時間切れ
+            return;
+          }
+          state.timerRAF = requestAnimationFrame(tick);
+        }
+      };
+
+      state.timerRAF = requestAnimationFrame(tick);
+    }
+
+    function handleAnswer(selectedVal, isTimeout = false) {
+      if (!state.isPlaying || state.isAnsweringLocked) return;
+
+      const q = state.currentQuestion;
+      const elapsedSec = (performance.now() - state.questionStartTime) / 1000;
+      const isCorrect = !isTimeout && (selectedVal === q.correctAnswer);
+
+      // タイムアタックモードの特別ルール（ミスで-3秒、3連続正解で+3秒）
+      if (state.mode === 'timeattack') {
+        if (!isCorrect) {
+          // 1回のミスタップにつき3秒減少
+          state.timeAttackBonusMs -= 3000;
+          state.streak = 0;
+          el.streakBadge.classList.add('hidden');
+          showTimeDeltaAnimation(-3);
+
+          // 履歴にミスを記録
+          state.history.push({
+            question: q,
+            userAnswer: selectedVal,
+            isCorrect: false,
+            timeSec: elapsedSec
+          });
+
+          // ミスしたボタンを赤く揺らし、再度正しい値をタップできるようにロックはかけない
+          const wrongBtn = document.querySelector(`.ans-btn[data-val="${CSS.escape(selectedVal)}"]`);
+          if (wrongBtn) {
+            wrongBtn.classList.remove('ans-btn-wrong');
+            void wrongBtn.offsetWidth; // アニメーション再トリガー
+            wrongBtn.classList.add('ans-btn-wrong');
+            wrongBtn.disabled = true;
+          }
+
+          el.feedbackBanner.innerHTML = `<span class="text-rose-600 flex items-center gap-1">❌ ミス！ <span class="text-xs font-extrabold">(−3秒)</span> もう一度選択</span>`;
+
+          // 残り時間が0以下になった場合は即終了
+          const remainingNow = (state.timeAttackDuration + state.timeAttackBonusMs) - (performance.now() - state.modeStartTime);
+          if (remainingNow <= 0) {
+            finishGame();
+          }
+          return;
+        }
+
+        // タイムアタックで正解した場合
+        state.isAnsweringLocked = true;
+        state.score += 1;
+        state.streak += 1;
+        if (state.streak > state.maxStreak) state.maxStreak = state.streak;
+        el.scoreText.textContent = String(state.score);
+
+        // 正解ごとに+2秒、3連続正解ごとに+5秒（ただし最大持ち時間30秒を超えないよう上限キャップ）
+        const now = performance.now();
+        const elapsedSinceStart = now - state.modeStartTime;
+        const currentRemaining = Math.max(0, (state.timeAttackDuration + state.timeAttackBonusMs) - elapsedSinceStart);
+        const isTripleStreak = (state.streak > 0 && state.streak % 3 === 0);
+        const addSeconds = isTripleStreak ? 5 : 2;
+        const newRemaining = Math.min(state.timeAttackDuration, currentRemaining + addSeconds * 1000);
+        state.timeAttackBonusMs = (newRemaining + elapsedSinceStart) - state.timeAttackDuration;
+
+        showTimeDeltaAnimation(addSeconds);
+        let bonusMsg = isTripleStreak
+          ? ` <span class="text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-full text-[11px] ml-1">${state.streak}連続 ＋5秒！</span>`
+          : ` <span class="text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full text-[11px] ml-1">＋2秒</span>`;
+
+        if (state.streak >= 2) {
+          el.streakBadge.textContent = `🔥 ${state.streak}連続`;
+          el.streakBadge.classList.remove('hidden');
+        }
+
+        state.history.push({
+          question: q,
+          userAnswer: selectedVal,
+          isCorrect: true,
+          timeSec: elapsedSec
+        });
+
+        document.querySelectorAll('.ans-btn').forEach(btn => {
+          btn.disabled = true;
+          if (btn.dataset.val === q.correctAnswer) {
+            btn.classList.add('ans-btn-correct');
+          } else {
+            btn.classList.add('opacity-45');
+          }
+        });
+
+        el.feedbackBanner.innerHTML = `<span class="text-emerald-600 flex items-center gap-1">⭕ 正解！${bonusMsg}</span>`;
+        if (q.turn !== 0) {
+          el.coterminalHint.innerHTML = `基準角: ${formatRadianHTML(q.base.num, q.base.den, false)} と同じ動径`;
+        }
+
+        el.circleCaption.textContent = '動径確認';
+        drawUnitCircle(el.unitCircleCanvas, {
+          reveal: true,
+          func: q.func,
+          radianValue: q.radianValue,
+          turn: q.turn
+        });
+
+        // テンポよく次の問題へ自動進行
+        state.autoNextTimeout = setTimeout(() => {
+          advanceQuestion();
+        }, 360);
+        return;
+      }
+
+      // ==========================================
+      // 通常モード（10問・解答後は手動ボタンで次へ進む）
+      // ==========================================
+      state.isAnsweringLocked = true;
+      if (state.timerRAF) {
+        cancelAnimationFrame(state.timerRAF);
+        state.timerRAF = null;
+      }
+
+      // スコア・連続正解更新
+      if (isCorrect) {
+        state.score += 1;
+        state.streak += 1;
+        if (state.streak > state.maxStreak) state.maxStreak = state.streak;
+        el.scoreText.textContent = String(state.score);
+        if (state.streak >= 2) {
+          el.streakBadge.textContent = `🔥 ${state.streak}連続`;
+          el.streakBadge.classList.remove('hidden');
+        }
+      } else {
+        state.streak = 0;
+        el.streakBadge.classList.add('hidden');
+      }
+
+      // 履歴記録
+      state.history.push({
+        question: q,
+        userAnswer: isTimeout ? 'timeout' : selectedVal,
+        isCorrect,
+        timeSec: elapsedSec
+      });
+
+      // ボタンの見た目更新
+      document.querySelectorAll('.ans-btn').forEach(btn => {
+        btn.disabled = true;
+        const val = btn.dataset.val;
+        if (val === q.correctAnswer) {
+          btn.classList.add(isCorrect ? 'ans-btn-correct' : 'ans-btn-reveal');
+        } else if (!isTimeout && val === selectedVal) {
+          btn.classList.add('ans-btn-wrong');
+        } else {
+          btn.classList.add('opacity-45');
+        }
+      });
+
+      // フィードバック表示
+      if (isCorrect) {
+        el.feedbackBanner.innerHTML = `<span class="text-zinc-900 flex items-center gap-1">⭕ 正解！ <span class="text-xs font-normal text-zinc-400">(${elapsedSec.toFixed(2)}秒)</span></span>`;
+      } else if (isTimeout) {
+        el.feedbackBanner.innerHTML = `<span class="text-rose-600 flex items-center gap-1">⏰ 時間切れ！ 正解は ${formatValueHTML(q.correctAnswer)}</span>`;
+      } else {
+        el.feedbackBanner.innerHTML = `<span class="text-rose-600 flex items-center gap-1">❌ 不正解… 正解は ${formatValueHTML(q.correctAnswer)}</span>`;
+      }
+
+      // 一般角（Level 2/3）の場合、0〜2πの基準角との対応ヒントを表示
+      if (q.turn !== 0) {
+        el.coterminalHint.innerHTML = `基準角: ${formatRadianHTML(q.base.num, q.base.den, false)} と同じ動径`;
+      }
+
+      // 単位円に解答の動径とsin/cos/tanを描画！
+      el.circleCaption.textContent = '動径確認';
+      drawUnitCircle(el.unitCircleCanvas, {
+        reveal: true,
+        func: q.func,
+        radianValue: q.radianValue,
+        turn: q.turn
+      });
+
+      // 通常モードでは自動進行せず、「次の問題へ」ボタンを押したら進む
+      const isLast = state.questionIndex >= state.totalQuestions;
+      setNextButtonState('ready', isLast ? '結果を見る →' : '次の問題へ →');
+    }
+
+    // ==========================================
+    // 9. 結果画面の生成
+    // ==========================================
+    function finishGame() {
+      state.isPlaying = false;
+      stopAllTimers();
+      switchView('result');
+
+      const answeredCount = state.history.length;
+      const accuracy = answeredCount > 0 ? Math.round((state.score / answeredCount) * 100) : 0;
+      const avgTime = answeredCount > 0
+        ? (state.history.reduce((sum, h) => sum + h.timeSec, 0) / answeredCount).toFixed(2)
+        : '0.00';
+
+      if (state.mode === 'standard') {
+        el.resultModeLabel.textContent = `通常モード ・ Level ${state.level}（制限${state.timeLimit === 0 ? 'なし' : state.timeLimit + '秒'}）`;
+        el.resultScore.textContent = String(state.score);
+        el.resultTotalWrap.textContent = `/ ${state.totalQuestions} 問`;
+      } else {
+        el.resultModeLabel.textContent = `タイムアタック（30秒スタート） ・ Level ${state.level}`;
+        el.resultScore.textContent = `${state.score} 問正解`;
+        el.resultTotalWrap.textContent = `(計${answeredCount}回解答)`;
+      }
+
+      // ランク評価メッセージ
+      let rankMsg = '単位円をイメージしながら再挑戦しよう！';
+      if (state.mode === 'standard') {
+        if (state.score === 10) rankMsg = '🏆 パーフェクト！完璧な反射神経です！';
+        else if (state.score >= 8) rankMsg = '✨ 素晴らしい！あと少しで全問正解です！';
+        else if (state.score >= 5) rankMsg = '👍 良い調子！間違えた角度を単位円で確認しよう';
+      } else {
+        if (state.score >= 25) rankMsg = '👑 神速マスター！入試でも強力な武器になります！';
+        else if (state.score >= 15) rankMsg = '🔥 ハイスコア！かなりスムーズに換算できています！';
+        else if (state.score >= 8) rankMsg = '👍 ナイスファイト！繰り返し練習でスピードアップ！';
+      }
+      el.resultRankBadge.textContent = rankMsg;
+
+      el.resultAccuracy.textContent = `${accuracy}%`;
+      el.resultAvgTime.textContent = `${avgTime}秒`;
+      el.resultMaxStreak.textContent = `${state.maxStreak}連続`;
+
+      // 出題履歴リスト描画
+      el.historyList.innerHTML = '';
+      if (state.history.length === 0) {
+        el.historyList.innerHTML = `<div class="text-center text-xs text-zinc-400 py-6">解答履歴がありません</div>`;
+        return;
+      }
+
+      state.history.forEach((item, idx) => {
+        const q = item.question;
+        const row = document.createElement('div');
+        row.className = `p-2.5 rounded-2xl border flex items-center justify-between gap-2 cursor-pointer transition hover:bg-zinc-50 ${
+          item.isCorrect ? 'bg-white border-zinc-200' : 'bg-rose-50/40 border-rose-200'
+        }`;
+
+        const userAnsHTML = item.userAnswer === 'timeout'
+          ? '<span class="text-xs text-rose-600 font-bold">時間切れ</span>'
+          : formatValueHTML(item.userAnswer);
+
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
+              item.isCorrect ? 'bg-zinc-900 text-white' : 'bg-rose-100 text-rose-700'
+            }">
+              ${item.isCorrect ? '○' : '×'}
+            </span>
+            <div class="text-sm font-bold text-zinc-900 flex items-center">
+              ${formatTrigQuestionHTML(q.func, q.num, q.den, false)}
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 text-xs">
+            ${!item.isCorrect ? `<div class="text-zinc-400">解答: <span class="text-rose-600 font-bold">${userAnsHTML}</span></div>` : ''}
+            <div class="px-2 py-1 rounded-lg bg-zinc-100 font-bold text-zinc-900">
+              正解: ${formatValueHTML(q.correctAnswer)}
+            </div>
+          </div>
+        `;
+
+        // タップで単位円確認モーダルを開く
+        row.addEventListener('click', () => {
+          const baseIdx = BASE_ANGLES.findIndex(b => b.k12 === q.base.k12);
+          if (baseIdx >= 0) {
+            state.refSelectedBaseIndex = baseIdx;
+            openRefModal();
+          }
+        });
+
+        el.historyList.appendChild(row);
+      });
+    }
+
+    // ==========================================
+    // 10. 単位円リファレンスモーダル制御
+    // ==========================================
+    function openRefModal() {
+      el.modalRef.classList.remove('hidden');
+      renderRefCircle();
+    }
+
+    function closeRefModal() {
+      el.modalRef.classList.add('hidden');
+    }
+
+    function renderRefCircle() {
+      const b = BASE_ANGLES[state.refSelectedBaseIndex] || BASE_ANGLES[1];
+      const deg = (b.k12 * 15);
+      const radHTML = formatRadianHTML(b.num, b.den, false);
+
+      el.refAngleLabel.innerHTML = `${radHTML} <span class="text-xs font-normal text-slate-500">(${deg}°)</span>`;
+      el.refSinVal.innerHTML = formatValueHTML(b.sin);
+      el.refCosVal.innerHTML = formatValueHTML(b.cos);
+      el.refTanVal.innerHTML = formatValueHTML(b.tan);
+
+      drawUnitCircle(el.refCircleCanvas, {
+        reveal: true,
+        showAll: true,
+        interactive: true,
+        selectedIndex: state.refSelectedBaseIndex,
+        radianValue: (b.k12 * Math.PI) / 12,
+        turn: 0
+      });
+    }
+
+    // 単位円キャンバスのクリック／タップで角度選択
+    el.refCircleCanvas.addEventListener('click', (e) => {
+      const rect = el.refCircleCanvas.getBoundingClientRect();
+      const x = e.clientX - rect.left - rect.width / 2;
+      const y = -(e.clientY - rect.top - rect.height / 2);
+      let angle = Math.atan2(y, x);
+      if (angle < 0) angle += Math.PI * 2;
+
+      // 最も近い有名角を検索
+      let bestIdx = 0;
+      let minDiff = Infinity;
+      BASE_ANGLES.forEach((b, idx) => {
+        const target = (b.k12 * Math.PI) / 12;
+        let diff = Math.abs(angle - target);
+        if (diff > Math.PI) diff = Math.PI * 2 - diff;
+        if (diff < minDiff) {
+          minDiff = diff;
+          bestIdx = idx;
+        }
+      });
+
+      state.refSelectedBaseIndex = bestIdx;
+      renderRefCircle();
+    });
+
+    // ==========================================
+    // 11. イベントリスナー登録＆初期化
+    // ==========================================
+    el.btnStart.addEventListener('click', startGame);
+    el.btnRetry.addEventListener('click', startGame);
+    el.btnBackSetup.addEventListener('click', () => {
+      stopAllTimers();
+      state.isPlaying = false;
+      switchView('setup');
+    });
+    el.btnHome.addEventListener('click', () => {
+      stopAllTimers();
+      state.isPlaying = false;
+      switchView('setup');
+    });
+
+    el.btnOpenRef.addEventListener('click', openRefModal);
+    el.btnCloseRef.addEventListener('click', closeRefModal);
+    el.modalRef.addEventListener('click', (e) => {
+      if (e.target === el.modalRef) closeRefModal();
+    });
+
+    // 通常モード用「次の問題へ」ボタン
+    el.btnNextQuestion.addEventListener('click', () => {
+      if (!el.btnNextQuestion.disabled) {
+        advanceQuestion();
+      }
+    });
+
+    // ウィンドウリサイズ時のCanvas再描画対応
+    window.addEventListener('resize', () => {
+      if (!views.quiz.classList.contains('hidden') && state.currentQuestion) {
+        drawUnitCircle(el.unitCircleCanvas, {
+          reveal: state.isAnsweringLocked,
+          func: state.currentQuestion.func,
+          radianValue: state.currentQuestion.radianValue,
+          turn: state.currentQuestion.turn
+        });
+      }
+      if (!el.modalRef.classList.contains('hidden')) {
+        renderRefCircle();
+      }
+    });
+
+    // 初期UI反映
+    updateSetupUI();
+  </script>
+</body>
+</html>

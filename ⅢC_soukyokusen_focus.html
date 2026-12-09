@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>放物線と双曲線の反射シミュレーション（カセグレン光学系）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* カスタムレンジスライダー */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: #2563eb;
+      margin-top: -6px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #1d4ed8;
+    }
+    input[type="range"]:focus {
+      outline: none;
+    }
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 320px;
+      max-height: 620px;
+    }
+    @media (max-width: 640px) {
+      .canvas-container {
+        aspect-ratio: 4 / 3;
+        min-height: 290px;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ヘッダー -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">
+          光学
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+            放物線と双曲線の反射性質シミュレーション
+          </h1>
+          <p class="text-xs text-slate-500 hidden sm:block">
+            二次曲線の焦点の性質を利用したカセグレン式望遠鏡の光学原理
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="resetBtn" class="px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 rounded-lg transition border border-slate-200">
+          標準配置にリセット
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6 space-y-5">
+
+    <!-- 上部グリッド：キャンバス（左/上）とコントロール（右/下） -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- キャンバスカード -->
+      <div class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+        <!-- キャンバス上部ステータスバー -->
+        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+            <span class="inline-flex items-center gap-1.5 font-medium text-slate-700">
+              <span class="w-3 h-1 rounded-full bg-blue-600 inline-block"></span>放物線 (主鏡)
+            </span>
+            <span class="inline-flex items-center gap-1.5 font-medium text-slate-700">
+              <span class="w-3 h-1 rounded-full bg-emerald-600 inline-block"></span>双曲線 (副鏡)
+            </span>
+            <span class="inline-flex items-center gap-1.5 font-medium text-slate-700">
+              <span class="w-3 h-1 rounded-full bg-amber-500 inline-block"></span>光線経路
+            </span>
+          </div>
+          <div class="text-slate-500 font-mono text-[11px] sm:text-xs" id="liveCoordsDisplay">
+            F₁(5.00, 0), F₂(-5.00, 0)
+          </div>
+        </div>
+
+        <!-- 描画エリア -->
+        <div class="canvas-container bg-white select-none" id="canvasWrapper">
+          <canvas id="simCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+
+          <!-- キャンバス内フローティング操作（再生/一時停止/リセット） -->
+          <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+            <div class="flex items-center gap-1.5 bg-white/90 backdrop-blur-sm px-2.5 py-1.5 rounded-xl shadow-sm border border-slate-200/80 pointer-events-auto">
+              <button id="playPauseBtn" class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition flex items-center gap-1">
+                <span id="playPauseIcon">❚❚</span>
+                <span id="playPauseText">一時停止</span>
+              </button>
+              <button id="restartAnimBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition">
+                最初から照射
+              </button>
+            </div>
+
+            <div class="bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-xl shadow-sm border border-slate-200/80 text-[11px] text-slate-600 pointer-events-auto hidden sm:block">
+              キャンバス上をドラッグ/タップして光線の高さ y₀ を直接操作できます
+            </div>
+          </div>
+        </div>
+
+        <!-- リアルタイム数値・検証バー -->
+        <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+          <div class="bg-white px-3 py-2 rounded-xl border border-slate-200/80">
+            <div class="text-slate-400 text-[11px]">① 放物面での反射点 P₁</div>
+            <div class="font-mono font-semibold text-slate-800 mt-0.5" id="statP1">P₁(2.38, 3.00)</div>
+            <div class="text-[11px] text-blue-600 mt-0.5" id="statAngle1">入射角 = 反射角 = 24.2°</div>
+          </div>
+          <div class="bg-white px-3 py-2 rounded-xl border border-slate-200/80">
+            <div class="text-slate-400 text-[11px]">② 双曲面での反射点 P₂</div>
+            <div class="font-mono font-semibold text-slate-800 mt-0.5" id="statP2">P₂(3.26, 1.98)</div>
+            <div class="text-[11px] text-emerald-600 mt-0.5" id="statAngle2">入射角 = 反射角 = 29.8°</div>
+          </div>
+          <div class="bg-white px-3 py-2 rounded-xl border border-slate-200/80">
+            <div class="text-slate-400 text-[11px]">③ 収束先（逆側の焦点 F₂）</div>
+            <div class="font-mono font-semibold text-rose-600 mt-0.5" id="statF2">F₂(-5.00, 0.00) に到達</div>
+            <div class="text-[11px] text-emerald-700 font-mono mt-0.5" id="statStatus">|P₂F₁ - P₂F₂| = 6.00 (= 2a)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- コントロールパネル -->
+      <div class="lg:col-span-4 space-y-4">
+
+        <!-- 表示モード・光線コントロール -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4">
+          <h2 class="text-sm font-bold text-slate-900 flex items-center justify-between">
+            <span>光線と表示モード</span>
+            <span class="text-xs font-normal text-slate-400">モード切替</span>
+          </h2>
+
+          <!-- 単一光線 vs 複数光線 -->
+          <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+            <button id="modeSingleBtn" class="py-2 px-3 rounded-lg text-xs font-semibold bg-white text-blue-600 shadow-sm transition">
+              単一光線（詳細検証）
+            </button>
+            <button id="modeMultiBtn" class="py-2 px-3 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+              複数光線（光束収束）
+            </button>
+          </div>
+
+          <!-- 単一光線の高さスライダー -->
+          <div id="singleRayControl" class="space-y-1.5">
+            <div class="flex justify-between items-center text-xs">
+              <label for="y0Slider" class="font-medium text-slate-700">入射光線の高さ y₀</label>
+              <span id="y0Value" class="font-mono font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">3.20</span>
+            </div>
+            <input type="range" id="y0Slider" min="-5.5" max="5.5" step="0.05" value="3.2" class="w-full">
+            <div class="flex justify-between text-[10px] text-slate-400">
+              <span>下側 (-5.5)</span>
+              <span>主軸 (0.0)</span>
+              <span>上側 (+5.5)</span>
+            </div>
+          </div>
+
+          <!-- 複数光線の本数スライダー（複数光線モード時のみ表示） -->
+          <div id="multiRayControl" class="space-y-1.5 hidden">
+            <div class="flex justify-between items-center text-xs">
+              <label for="rayCountSlider" class="font-medium text-slate-700">平行光線の本数</label>
+              <span id="rayCountValue" class="font-mono font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">8 本</span>
+            </div>
+            <input type="range" id="rayCountSlider" min="4" max="16" step="2" value="8" class="w-full">
+          </div>
+
+          <!-- 補助線・検証オプション -->
+          <div class="pt-2 border-t border-slate-100 space-y-2.5">
+            <div class="text-xs font-semibold text-slate-700">補助線・幾何学的検証</div>
+
+            <label class="flex items-center justify-between cursor-pointer py-1">
+              <span class="text-xs text-slate-600">双曲線の左側の枝と漸近線を表示</span>
+              <input type="checkbox" id="toggleAsymptotes" checked class="w-4 h-4 accent-blue-600 rounded">
+            </label>
+
+            <label class="flex items-center justify-between cursor-pointer py-1">
+              <span class="text-xs text-slate-600">双曲線の定義距離検証 |P₂F₁ - P₂F₂| = 2a</span>
+              <input type="checkbox" id="toggleHyperbolaDef" checked class="w-4 h-4 accent-emerald-600 rounded">
+            </label>
+
+            <label class="flex items-center justify-between cursor-pointer py-1">
+              <span class="text-xs text-slate-600">座標グリッド・方程式ラベル</span>
+              <input type="checkbox" id="toggleGrid" checked class="w-4 h-4 accent-blue-600 rounded">
+            </label>
+          </div>
+        </div>
+
+        <!-- 曲線パラメータ調整 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3.5">
+          <h2 class="text-sm font-bold text-slate-900">曲線のパラメータ調整</h2>
+
+          <!-- 放物線の焦点距離 p -->
+          <div class="space-y-1">
+            <div class="flex justify-between items-center text-xs">
+              <label for="pSlider" class="font-medium text-slate-700">放物線の焦点距離 p</label>
+              <span id="pValue" class="font-mono font-semibold text-blue-600">5.50</span>
+            </div>
+            <input type="range" id="pSlider" min="3.0" max="8.5" step="0.1" value="5.5" class="w-full">
+            <p class="text-[11px] text-slate-400">頂点 xᵥ = c - p、焦点 F₁(c, 0) を共有</p>
+          </div>
+
+          <!-- 双曲線の頂点距離 a -->
+          <div class="space-y-1">
+            <div class="flex justify-between items-center text-xs">
+              <label for="aSlider" class="font-medium text-slate-700">双曲線の半実軸 a（頂点位置）</label>
+              <span id="aValue" class="font-mono font-semibold text-emerald-600">3.00</span>
+            </div>
+            <input type="range" id="aSlider" min="1.5" max="4.4" step="0.1" value="3.0" class="w-full">
+          </div>
+
+          <!-- 双曲線の共役軸 b -->
+          <div class="space-y-1">
+            <div class="flex justify-between items-center text-xs">
+              <label for="bSlider" class="font-medium text-slate-700">双曲線の半虚軸 b（開き具合）</label>
+              <span id="bValue" class="font-mono font-semibold text-emerald-600">4.00</span>
+            </div>
+            <input type="range" id="bSlider" min="2.0" max="6.0" step="0.1" value="4.0" class="w-full">
+          </div>
+
+          <!-- 現在の方程式まとめ -->
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5 text-xs font-mono">
+            <div class="text-blue-700" id="eqParabola">放物線: y² = 22.0(x + 0.50)</div>
+            <div class="text-emerald-700" id="eqHyperbola">双曲線: x²/3.0² - y²/4.0² = 1</div>
+            <div class="text-slate-600" id="eqFoci">焦点距離 c = √(a² + b²) = 5.00</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- 下部：数学的解説セクション -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">
+            数学的解説：なぜ逆側の焦点 F₂ に光が一点収束するのか？
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            高校数学（数学C「式と曲線」）で学ぶ放物線と双曲線の光学的性質の組み合わせ
+          </p>
+        </div>
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 self-start sm:self-center">
+          カセグレン式反射望遠鏡の原理
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mt-5 text-sm leading-relaxed text-slate-700">
+        <!-- ステップ1 -->
+        <div class="p-4 rounded-xl bg-blue-50/50 border border-blue-100 space-y-2">
+          <div class="flex items-center gap-2 font-bold text-blue-900">
+            <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center">1</span>
+            <span>放物線の反射性質（主鏡）</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600">
+            放物線 <span class="font-mono text-slate-800">y² = 4p(x - xᵥ)</span> には、<strong>「主軸（x軸）に平行に入射した光線は、反射後にすべて焦点 F₁(c, 0) に向かう」</strong>という性質があります。これは、放物線上の点 P₁ における法線が、入射光線と線分 P₁F₁ のなす角を二等分するためです。
+          </p>
+        </div>
+
+        <!-- ステップ2 -->
+        <div class="p-4 rounded-xl bg-emerald-50/50 border border-emerald-100 space-y-2">
+          <div class="flex items-center gap-2 font-bold text-emerald-900">
+            <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center">2</span>
+            <span>双曲線の反射性質（副鏡）</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600">
+            双曲線 <span class="font-mono text-slate-800">x²/a² - y²/b² = 1</span>（焦点 <span class="font-mono">F₁(c, 0), F₂(-c, 0)</span>）上の点 P₂ における接線は、2つの焦点からの線分が作る角 <span class="font-mono">∠F₁P₂F₂</span> を二等分します。そのため、<strong>「一方の焦点 F₁ に向かって進む光線は、双曲線の凸面で反射するともう一方の焦点 F₂(-c, 0) へ向かう」</strong>性質を持ちます。
+          </p>
+        </div>
+
+        <!-- ステップ3 -->
+        <div class="p-4 rounded-xl bg-amber-50/50 border border-amber-100 space-y-2">
+          <div class="flex items-center gap-2 font-bold text-amber-900">
+            <span class="w-6 h-6 rounded-full bg-amber-500 text-white text-xs flex items-center justify-center">3</span>
+            <span>2つの曲線の焦点共有</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600">
+            放物線の焦点と双曲線の右側の焦点 <span class="font-mono">F₁(c, 0)</span> を一致させると、放物面で反射して F₁ を目指す光線が、F₁ に到達する手前で双曲面の凸面（点 P₂）に当たります。すると光線は進路を折り返し、主鏡中央の開口部を通って<strong>逆側の焦点 F₂(-c, 0) に収差なく一点集中</strong>します。
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * 放物線と双曲線の反射性質（カセグレン光学系）インタラクティブシミュレーション
+     * 厳密な解析幾何計算に基づいて光線追跡・接線・法線・反射角を計算します。
+     */
+    (function () {
+      const canvas = document.getElementById('simCanvas');
+      const ctx = canvas.getContext('2d');
+      const wrapper = document.getElementById('canvasWrapper');
+
+      // 状態管理オブジェクト
+      const state = {
+        a: 3.0,                 // 双曲線の半実軸
+        b: 4.0,                 // 双曲線の半虚軸
+        p: 5.5,                 // 放物線の焦点距離
+        y0: 3.2,                // 単一光線の高さ
+        mode: 'single',         // 'single' | 'multi'
+        rayCount: 8,            // 複数光線モードの本数
+        parabolaAperture: 6.2,  // 放物面（主鏡）の有効半径
+        hyperbolaAperture: 3.6, // 双曲面（副鏡）の有効半径
+        holeRadius: 0.75,       // 主鏡中央の開口半径
+        showVirtual: true,      // F1への仮想延長線
+        showNormals: true,      // 接線・法線・反射角
+        showAsymptotes: true,   // 双曲線の左側の枝と漸近線
+        showHyperbolaDef: true, // 双曲線の定義 |P2F1 - P2F2| = 2a の検証表示
+        showGrid: true,         // グリッドとラベル
+        isPlaying: true,        // アニメーション再生状態
+        animProgress: 1.0,      // 光線進行度 (0.0 〜 1.0)
+        isDragging: false       // キャンバス上のドラッグ操作中フラグ
+      };
+
+      // ビューポート（座標変換用）
+      const view = {
+        width: 800,
+        height: 500,
+        scale: 30,
+        originX: 400,
+        originY: 250
+      };
+
+      // UI要素の参照
+      const ui = {
+        resetBtn: document.getElementById('resetBtn'),
+        playPauseBtn: document.getElementById('playPauseBtn'),
+        playPauseIcon: document.getElementById('playPauseIcon'),
+        playPauseText: document.getElementById('playPauseText'),
+        restartAnimBtn: document.getElementById('restartAnimBtn'),
+        modeSingleBtn: document.getElementById('modeSingleBtn'),
+        modeMultiBtn: document.getElementById('modeMultiBtn'),
+        singleRayControl: document.getElementById('singleRayControl'),
+        multiRayControl: document.getElementById('multiRayControl'),
+        y0Slider: document.getElementById('y0Slider'),
+        y0Value: document.getElementById('y0Value'),
+        rayCountSlider: document.getElementById('rayCountSlider'),
+        rayCountValue: document.getElementById('rayCountValue'),
+        pSlider: document.getElementById('pSlider'),
+        pValue: document.getElementById('pValue'),
+        aSlider: document.getElementById('aSlider'),
+        aValue: document.getElementById('aValue'),
+        bSlider: document.getElementById('bSlider'),
+        bValue: document.getElementById('bValue'),
+        toggleAsymptotes: document.getElementById('toggleAsymptotes'),
+        toggleHyperbolaDef: document.getElementById('toggleHyperbolaDef'),
+        toggleGrid: document.getElementById('toggleGrid'),
+        liveCoordsDisplay: document.getElementById('liveCoordsDisplay'),
+        statP1: document.getElementById('statP1'),
+        statAngle1: document.getElementById('statAngle1'),
+        statP2: document.getElementById('statP2'),
+        statAngle2: document.getElementById('statAngle2'),
+        statF2: document.getElementById('statF2'),
+        statStatus: document.getElementById('statStatus'),
+        eqParabola: document.getElementById('eqParabola'),
+        eqHyperbola: document.getElementById('eqHyperbola'),
+        eqFoci: document.getElementById('eqFoci')
+      };
+
+      /**
+       * 現在のパラメータから幾何学的定数を計算
+       */
+      function getGeometry() {
+        const a = state.a;
+        const b = state.b;
+        const p = state.p;
+        const c = Math.sqrt(a * a + b * b); // 双曲線の焦点距離 c
+        const xv = c - p;                   // 放物線の頂点 x 座標（焦点を F1(c, 0) に一致させる）
+        return { a, b, c, p, xv };
+      }
+
+      /**
+       * 数学座標 (x, y) -> キャンバス座標 (px, py)
+       */
+      function toScreen(x, y) {
+        return {
+          x: view.originX + x * view.scale,
+          y: view.originY - y * view.scale
+        };
+      }
+
+      /**
+       * キャンバス座標 (px, py) -> 数学座標 (x, y)
+       */
+      function toMath(px, py) {
+        return {
+          x: (px - view.originX) / view.scale,
+          y: (view.originY - py) / view.scale
+        };
+      }
+
+      /**
+       * キャンバスサイズと表示スケールの更新
+       * 双曲線の両側の枝・両焦点 F1(c,0), F2(-c,0)・放物面全体が常に画面内に余裕を持って収まるよう自動調整
+       */
+      function resizeCanvas() {
+        const rect = wrapper.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        view.width = rect.width;
+        view.height = rect.height;
+
+        const geom = getGeometry();
+        // 左端は F2(-c, 0) および双曲線の左側の枝が十分に収まる余白を確保
+        const leftBound = Math.min(-6.5, -geom.c - 3.2);
+        // 右端は放物線の外縁および入射光線の開始位置が収まる余白を確保
+        const parabolaRightX = geom.xv + (state.parabolaAperture ** 2) / (4 * geom.p);
+        const rightBound = Math.max(14.0, geom.c + 4.5, parabolaRightX + 3.0);
+        const spanX = rightBound - leftBound;
+        const spanY = state.parabolaAperture * 2.55;
+
+        const scaleX = (view.width * 0.94) / spanX;
+        const scaleY = (view.height * 0.88) / spanY;
+        view.scale = Math.min(scaleX, scaleY);
+
+        const centerXMath = (leftBound + rightBound) / 2;
+        view.originX = view.width / 2 - centerXMath * view.scale;
+        view.originY = view.height / 2;
+      }
+
+      /**
+       * グリッドと座標軸の描画
+       */
+      function drawGrid() {
+        if (!state.showGrid) return;
+
+        const topLeft = toMath(0, 0);
+        const bottomRight = toMath(view.width, view.height);
+
+        ctx.save();
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.lineWidth = 1;
+
+        const startX = Math.floor(topLeft.x);
+        const endX = Math.ceil(bottomRight.x);
+        for (let x = startX; x <= endX; x++) {
+          const sx = toScreen(x, 0).x;
+          ctx.beginPath();
+          ctx.moveTo(sx, 0);
+          ctx.lineTo(sx, view.height);
+          ctx.stroke();
+        }
+
+        const startY = Math.floor(bottomRight.y);
+        const endY = Math.ceil(topLeft.y);
+        for (let y = startY; y <= endY; y++) {
+          const sy = toScreen(0, y).y;
+          ctx.beginPath();
+          ctx.moveTo(0, sy);
+          ctx.lineTo(view.width, sy);
+          ctx.stroke();
+        }
+
+        // x軸（光軸）・y軸
+        const origin = toScreen(0, 0);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.4;
+
+        // x軸
+        ctx.beginPath();
+        ctx.moveTo(0, origin.y);
+        ctx.lineTo(view.width, origin.y);
+        ctx.stroke();
+
+        // y軸
+        ctx.beginPath();
+        ctx.moveTo(origin.x, 0);
+        ctx.lineTo(origin.x, view.height);
+        ctx.stroke();
+
+        // 目盛りラベル
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px Inter, sans-serif';
+        for (let x = startX; x <= endX; x += 2) {
+          if (x === 0) continue;
+          const sx = toScreen(x, 0).x;
+          ctx.fillText(String(x), sx - 5, origin.y + 13);
+        }
+        ctx.fillText('O', origin.x - 11, origin.y + 13);
+        ctx.fillText('光軸 (x軸)', view.width - 58, origin.y - 6);
+
+        ctx.restore();
+      }
+
+      /**
+       * 放物線（主鏡）の描画（中央開口部あり）
+       */
+      function drawParabola(geom) {
+        const { p, xv } = geom;
+        const yMax = state.parabolaAperture;
+        const yMin = state.holeRadius;
+        const steps = 80;
+
+        ctx.save();
+
+        // 上側ミラー y ∈ [yMin, yMax]
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const y = yMin + ((yMax - yMin) * i) / steps;
+          const x = xv + (y * y) / (4 * p);
+          const pt = toScreen(x, y);
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // 下側ミラー y ∈ [-yMax, -yMin]
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const y = -yMax + ((yMax - yMin) * i) / steps;
+          const x = xv + (y * y) / (4 * p);
+          const pt = toScreen(x, y);
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.stroke();
+
+        // 中央開口部のガイド（破線）
+        const holeTop = toScreen(xv + (yMin * yMin) / (4 * p), yMin);
+        const holeBot = toScreen(xv + (yMin * yMin) / (4 * p), -yMin);
+        ctx.strokeStyle = '#93c5fd';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(holeTop.x, holeTop.y);
+        ctx.lineTo(holeBot.x, holeBot.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // ラベル
+        const topEdge = toScreen(xv + (yMax * yMax) / (4 * p), yMax);
+        ctx.fillStyle = '#1d4ed8';
+        ctx.font = '600 12px "Noto Sans JP", sans-serif';
+        ctx.fillText('放物面（主鏡）', topEdge.x - 42, topEdge.y - 10);
+
+        ctx.restore();
+      }
+
+      /**
+       * 双曲線（副鏡）および左側の枝・漸近線の描画
+       * F2(-c, 0) が双曲線の左側の枝の焦点であることを視覚的に明示
+       */
+      function drawHyperbola(geom) {
+        const { a, b } = geom;
+        const yMax = state.hyperbolaAperture;
+        const steps = 90;
+
+        ctx.save();
+
+        // 双曲線の左側の枝と漸近線（F2を囲む対称な枝を明示）
+        if (state.showAsymptotes) {
+          const leftMath = toMath(0, 0).x;
+          const rightMath = toMath(view.width, 0).x;
+          const slope = b / a;
+
+          // 漸近線 y = ±(b/a)x
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1.1;
+          ctx.setLineDash([5, 5]);
+          [1, -1].forEach(s => {
+            const pStart = toScreen(leftMath, s * slope * leftMath);
+            const pEnd = toScreen(rightMath, s * slope * rightMath);
+            ctx.beginPath();
+            ctx.moveTo(pStart.x, pStart.y);
+            ctx.lineTo(pEnd.x, pEnd.y);
+            ctx.stroke();
+          });
+          ctx.setLineDash([]);
+
+          // 双曲線の左側の枝 x = -a * sqrt(1 + y^2/b^2)
+          ctx.beginPath();
+          const fullY = state.parabolaAperture * 1.05;
+          for (let i = 0; i <= steps; i++) {
+            const y = -fullY + (2 * fullY * i) / steps;
+            const x = -a * Math.sqrt(1 + (y * y) / (b * b));
+            const pt = toScreen(x, y);
+            if (i === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([6, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // 左側の枝の頂点 (-a, 0) とラベル
+          const leftVertex = toScreen(-a, 0);
+          ctx.fillStyle = '#059669';
+          ctx.beginPath();
+          ctx.arc(leftVertex.x, leftVertex.y, 3, 0, Math.PI * 2);
+          ctx.fill();
+
+          const leftBranchLabelPt = toScreen(-a * Math.sqrt(1 + (4.2 * 4.2) / (b * b)), 4.2);
+          ctx.fillStyle = '#047857';
+          ctx.font = '500 11px "Noto Sans JP", sans-serif';
+          ctx.fillText('双曲線（左枝）', leftBranchLabelPt.x - 42, leftBranchLabelPt.y - 6);
+        }
+
+        // 双曲線の右側の枝（全体の延長ガイドを薄く表示）
+        ctx.beginPath();
+        const extY = state.parabolaAperture * 1.05;
+        for (let i = 0; i <= steps; i++) {
+          const y = -extY + (2 * extY * i) / steps;
+          const x = a * Math.sqrt(1 + (y * y) / (b * b));
+          const pt = toScreen(x, y);
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.22)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 反射面（エメラルドグリーンの実線）
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const y = -yMax + (2 * yMax * i) / steps;
+          const x = a * Math.sqrt(1 + (y * y) / (b * b));
+          const pt = toScreen(x, y);
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.strokeStyle = '#059669';
+        ctx.lineWidth = 2.8;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // 右側の枝の頂点 (a, 0)
+        const rightVertex = toScreen(a, 0);
+        ctx.fillStyle = '#059669';
+        ctx.beginPath();
+        ctx.arc(rightVertex.x, rightVertex.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // ラベル
+        const topHypX = a * Math.sqrt(1 + (yMax * yMax) / (b * b));
+        const labelPt = toScreen(topHypX, yMax);
+        ctx.fillStyle = '#047857';
+        ctx.font = '600 12px "Noto Sans JP", sans-serif';
+        ctx.fillText('双曲面（副鏡・右枝）', labelPt.x - 28, labelPt.y - 10);
+
+        ctx.restore();
+      }
+
+      /**
+       * 入射高さ y0 に対する光線の反射経路を解析的に計算
+       */
+      function traceRay(y0, geom) {
+        const { a, b, c, p, xv } = geom;
+        const startX = Math.max(13.5, c + 4.2, xv + (state.parabolaAperture ** 2) / (4 * p) + 2.5);
+        const F1 = { x: c, y: 0 };
+        const F2 = { x: -c, y: 0 };
+
+        // 主鏡の中央開口部を通過する場合
+        if (Math.abs(y0) < state.holeRadius) {
+          return {
+            type: 'hole',
+            start: { x: startX, y: y0 },
+            end: { x: -c - 2.5, y: y0 }
+          };
+        }
+
+        // 主鏡の外側を通過する場合
+        if (Math.abs(y0) > state.parabolaAperture) {
+          return {
+            type: 'miss_parabola',
+            start: { x: startX, y: y0 },
+            end: { x: -c - 2.5, y: y0 }
+          };
+        }
+
+        // ① 放物面との交点 P1(x1, y0)
+        const x1 = xv + (y0 * y0) / (4 * p);
+        const P1 = { x: x1, y: y0 };
+
+        // P1 における法線ベクトル（内向き・右向き方向）
+        // 放物線 x - xv = y^2 / (4p) -> 勾配 (1, -y/(2p))
+        const n1Len = Math.hypot(1, -y0 / (2 * p));
+        const n1 = { x: 1 / n1Len, y: (-y0 / (2 * p)) / n1Len };
+        // 入射ベクトル (-1, 0) に対する入射角（法線 (1, 0) 基準との内積）
+        const cosTheta1 = Math.abs(n1.x);
+        const angle1Deg = (Math.acos(Math.min(1, cosTheta1)) * 180) / Math.PI;
+
+        // ② P1 から F1(c, 0) へ向かう直線と双曲線右枝 x^2/a^2 - y^2/b^2 = 1 の交点 P2 を求める
+        // 直線パラメータ表記: P(t) = P1 + t * (F1 - P1), t ∈ (0, 1)
+        const dx = F1.x - P1.x;
+        const dy = F1.y - P1.y;
+
+        const A = (dx * dx) / (a * a) - (dy * dy) / (b * b);
+        const B = 2 * ((P1.x * dx) / (a * a) - (P1.y * dy) / (b * b));
+        const C = (P1.x * P1.x) / (a * a) - (P1.y * P1.y) / (b * b) - 1;
+
+        let validT = null;
+        const disc = B * B - 4 * A * C;
+        if (disc >= 0 && Math.abs(A) > 1e-10) {
+          const sqrtD = Math.sqrt(disc);
+          const t1 = (-B - sqrtD) / (2 * A);
+          const t2 = (-B + sqrtD) / (2 * A);
+          const candidates = [t1, t2].filter(t => t > 1e-5 && t < 1 - 1e-5);
+          for (const t of candidates) {
+            const candX = P1.x + t * dx;
+            if (candX >= a - 1e-5) {
+              validT = t;
+              break;
+            }
+          }
+        }
+
+        if (validT === null) {
+          return {
+            type: 'miss_hyperbola',
+            start: { x: startX, y: y0 },
+            P1,
+            F1,
+            n1,
+            angle1Deg
+          };
+        }
+
+        const P2 = {
+          x: P1.x + validT * dx,
+          y: P1.y + validT * dy
+        };
+
+        // 副鏡（双曲面）の有効半径外なら通過
+        if (Math.abs(P2.y) > state.hyperbolaAperture) {
+          return {
+            type: 'miss_hyperbola',
+            start: { x: startX, y: y0 },
+            P1,
+            F1,
+            n1,
+            angle1Deg
+          };
+        }
+
+        // P2 における双曲線の外向き法線ベクトル（右枝凸面側: (x/a^2, -y/b^2)）
+        const nx2Raw = P2.x / (a * a);
+        const ny2Raw = -P2.y / (b * b);
+        const n2Len = Math.hypot(nx2Raw, ny2Raw);
+        const n2 = { x: nx2Raw / n2Len, y: ny2Raw / n2Len };
+
+        // 入射方向単位ベクトル u_in = (P2 - P1) / |P2 - P1|
+        const seg1Len = Math.hypot(P2.x - P1.x, P2.y - P1.y);
+        const uIn = { x: (P2.x - P1.x) / seg1Len, y: (P2.y - P1.y) / seg1Len };
+        const cosTheta2 = Math.abs(-(uIn.x * n2.x + uIn.y * n2.y));
+        const angle2Deg = (Math.acos(Math.min(1, cosTheta2)) * 180) / Math.PI;
+
+        return {
+          type: 'hit',
+          start: { x: startX, y: y0 },
+          P1,
+          P2,
+          F1,
+          F2,
+          n1,
+          n2,
+          angle1Deg,
+          angle2Deg
+        };
+      }
+
+      /**
+       * 線分上の指定距離までの点と矢印を描画するヘルパー
+       */
+      function drawSegmentWithArrow(pStart, pEnd, color, lineWidth, drawArrow = true) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(pStart.x, pStart.y);
+        ctx.lineTo(pEnd.x, pEnd.y);
+        ctx.stroke();
+
+        const segLen = Math.hypot(pEnd.x - pStart.x, pEnd.y - pStart.y);
+        if (drawArrow && segLen > 24) {
+          const midX = (pStart.x + pEnd.x) / 2;
+          const midY = (pStart.y + pEnd.y) / 2;
+          const angle = Math.atan2(pEnd.y - pStart.y, pEnd.x - pStart.x);
+          const headLen = 7;
+
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(midX + Math.cos(angle) * 4, midY + Math.sin(angle) * 4);
+          ctx.lineTo(
+            midX - headLen * Math.cos(angle - Math.PI / 6),
+            midY - headLen * Math.sin(angle - Math.PI / 6)
+          );
+          ctx.lineTo(
+            midX - headLen * Math.cos(angle + Math.PI / 6),
+            midY - headLen * Math.sin(angle + Math.PI / 6)
+          );
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      /**
+       * 接線・法線・反射点マーカーの描画（単一光線モード時）
+       */
+      function drawGeometryGuides(ray) {
+        if (!state.showNormals || state.mode !== 'single') return;
+
+        ctx.save();
+
+        // P1 の接線と法線
+        if (ray.P1 && ray.n1) {
+          const sP1 = toScreen(ray.P1.x, ray.P1.y);
+          const normalLenPx = 38;
+          // 数学座標 (nx, ny) -> スクリーンベクトル (nx, -ny)
+          const nx = ray.n1.x;
+          const ny = -ray.n1.y;
+          const tx = -ny;
+          const ty = nx;
+
+          // 接線
+          ctx.strokeStyle = 'rgba(37, 99, 235, 0.45)';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(sP1.x - tx * normalLenPx, sP1.y - ty * normalLenPx);
+          ctx.lineTo(sP1.x + tx * normalLenPx, sP1.y + ty * normalLenPx);
+          ctx.stroke();
+
+          // 法線
+          ctx.strokeStyle = 'rgba(37, 99, 235, 0.8)';
+          ctx.beginPath();
+          ctx.moveTo(sP1.x, sP1.y);
+          ctx.lineTo(sP1.x + nx * normalLenPx, sP1.y + ny * normalLenPx);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // P2 の接線と法線
+        if (ray.type === 'hit' && ray.P2 && ray.n2) {
+          const sP2 = toScreen(ray.P2.x, ray.P2.y);
+          const normalLenPx = 38;
+          const nx = ray.n2.x;
+          const ny = -ray.n2.y;
+          const tx = -ny;
+          const ty = nx;
+
+          // 接線
+          ctx.strokeStyle = 'rgba(5, 150, 105, 0.45)';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(sP2.x - tx * normalLenPx, sP2.y - ty * normalLenPx);
+          ctx.lineTo(sP2.x + tx * normalLenPx, sP2.y + ty * normalLenPx);
+          ctx.stroke();
+
+          // 法線
+          ctx.strokeStyle = 'rgba(5, 150, 105, 0.85)';
+          ctx.beginPath();
+          ctx.moveTo(sP2.x, sP2.y);
+          ctx.lineTo(sP2.x + nx * normalLenPx, sP2.y + ny * normalLenPx);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        ctx.restore();
+      }
+
+      /**
+       * 1本の光線経路の描画（アニメーション進行度に対応）
+       */
+      function drawRay(ray, isPrimary = true) {
+        const lineWidth = isPrimary ? 2.4 : 1.45;
+        const color1 = isPrimary ? '#f59e0b' : 'rgba(245, 158, 11, 0.72)';
+        const color2 = isPrimary ? '#ea580c' : 'rgba(234, 88, 12, 0.72)';
+        const color3 = isPrimary ? '#e11d48' : 'rgba(225, 29, 72, 0.75)';
+
+        // 通過・外れケース
+        if (ray.type === 'hole' || ray.type === 'miss_parabola') {
+          const sStart = toScreen(ray.start.x, ray.start.y);
+          const sEnd = toScreen(ray.end.x, ray.end.y);
+          const curEnd = {
+            x: sStart.x + (sEnd.x - sStart.x) * state.animProgress,
+            y: sStart.y + (sEnd.y - sStart.y) * state.animProgress
+          };
+          drawSegmentWithArrow(sStart, curEnd, '#94a3b8', lineWidth, isPrimary);
+          return;
+        }
+
+        // 副鏡を外れて F1 を直進通過するケース
+        if (ray.type === 'miss_hyperbola') {
+          const sStart = toScreen(ray.start.x, ray.start.y);
+          const sP1 = toScreen(ray.P1.x, ray.P1.y);
+          const sF1 = toScreen(ray.F1.x, ray.F1.y);
+          const d1 = Math.hypot(sP1.x - sStart.x, sP1.y - sStart.y);
+          const d2 = Math.hypot(sF1.x - sP1.x, sF1.y - sP1.y);
+          const total = d1 + d2;
+          const cur = total * state.animProgress;
+
+          if (cur <= d1) {
+            const r = cur / d1;
+            drawSegmentWithArrow(
+              sStart,
+              { x: sStart.x + (sP1.x - sStart.x) * r, y: sStart.y + (sP1.y - sStart.y) * r },
+              color1,
+              lineWidth,
+              isPrimary
+            );
+          } else {
+            drawSegmentWithArrow(sStart, sP1, color1, lineWidth, isPrimary);
+            const r = (cur - d1) / d2;
+            drawSegmentWithArrow(
+              sP1,
+              { x: sP1.x + (sF1.x - sP1.x) * r, y: sP1.y + (sF1.y - sP1.y) * r },
+              color2,
+              lineWidth,
+              isPrimary
+            );
+          }
+          return;
+        }
+
+        // 正常反射（Start -> P1 -> P2 -> F2）
+        const sStart = toScreen(ray.start.x, ray.start.y);
+        const sP1 = toScreen(ray.P1.x, ray.P1.y);
+        const sP2 = toScreen(ray.P2.x, ray.P2.y);
+        const sF1 = toScreen(ray.F1.x, ray.F1.y);
+        const sF2 = toScreen(ray.F2.x, ray.F2.y);
+
+        const d1 = Math.hypot(sP1.x - sStart.x, sP1.y - sStart.y);
+        const d2 = Math.hypot(sP2.x - sP1.x, sP2.y - sP1.y);
+        const d3 = Math.hypot(sF2.x - sP2.x, sF2.y - sP2.y);
+        const totalDist = d1 + d2 + d3;
+        const currentDist = totalDist * state.animProgress;
+
+        // 仮想延長線（P2 から F1 への破線）
+        if (state.showVirtual && currentDist > d1 + d2 * 0.4) {
+          ctx.save();
+          ctx.strokeStyle = isPrimary ? 'rgba(225, 29, 72, 0.65)' : 'rgba(225, 29, 72, 0.25)';
+          ctx.lineWidth = isPrimary ? 1.6 : 1.0;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(sP2.x, sP2.y);
+          ctx.lineTo(sF1.x, sF1.y);
+          ctx.stroke();
+
+          // 単一光線モードかつ距離検証ONの場合、P2F1 と P2F2 の距離ラベルを表示
+          if (isPrimary && state.showHyperbolaDef && currentDist >= totalDist * 0.95) {
+            const distP2F1 = Math.hypot(ray.P2.x - ray.F1.x, ray.P2.y - ray.F1.y);
+            const distP2F2 = Math.hypot(ray.P2.x - ray.F2.x, ray.P2.y - ray.F2.y);
+            const mid1 = { x: (sP2.x + sF1.x) / 2, y: (sP2.y + sF1.y) / 2 };
+            const mid2 = { x: (sP2.x + sF2.x) / 2, y: (sP2.y + sF2.y) / 2 };
+
+            ctx.setLineDash([]);
+            ctx.font = '600 10px Inter, sans-serif';
+            ctx.fillStyle = '#be123c';
+            ctx.fillText(`P₂F₁=${distP2F1.toFixed(2)}`, mid1.x + 6, mid1.y + (ray.P2.y >= 0 ? -4 : 12));
+
+            ctx.fillStyle = '#047857';
+            ctx.fillText(`P₂F₂=${distP2F2.toFixed(2)}`, mid2.x - 24, mid2.y + (ray.P2.y >= 0 ? -8 : 15));
+          }
+          ctx.restore();
+        }
+
+        // 光線本体の描画（進行度 currentDist に応じて段階描画）
+        if (currentDist <= d1) {
+          const r = currentDist / d1;
+          const pCur = { x: sStart.x + (sP1.x - sStart.x) * r, y: sStart.y + (sP1.y - sStart.y) * r };
+          drawSegmentWithArrow(sStart, pCur, color1, lineWidth, isPrimary);
+        } else if (currentDist <= d1 + d2) {
+          drawSegmentWithArrow(sStart, sP1, color1, lineWidth, isPrimary);
+          const r = (currentDist - d1) / d2;
+          const pCur = { x: sP1.x + (sP2.x - sP1.x) * r, y: sP1.y + (sP2.y - sP1.y) * r };
+          drawSegmentWithArrow(sP1, pCur, color2, lineWidth, isPrimary);
+        } else {
+          drawSegmentWithArrow(sStart, sP1, color1, lineWidth, isPrimary);
+          drawSegmentWithArrow(sP1, sP2, color2, lineWidth, isPrimary);
+          const r = Math.min(1, (currentDist - d1 - d2) / d3);
+          const pCur = { x: sP2.x + (sF2.x - sP2.x) * r, y: sP2.y + (sF2.y - sP2.y) * r };
+          drawSegmentWithArrow(sP2, pCur, color3, lineWidth, isPrimary);
+        }
+
+        // 単一光線モード時の反射点 P1, P2 マーカー
+        if (isPrimary) {
+          drawGeometryGuides(ray);
+
+          if (currentDist >= d1) {
+            ctx.save();
+            ctx.fillStyle = '#2563eb';
+            ctx.beginPath();
+            ctx.arc(sP1.x, sP1.y, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.font = '700 11px Inter, sans-serif';
+            ctx.fillText('P₁', sP1.x + 7, sP1.y + (ray.P1.y >= 0 ? -7 : 14));
+            ctx.restore();
+          }
+
+          if (currentDist >= d1 + d2) {
+            ctx.save();
+            ctx.fillStyle = '#059669';
+            ctx.beginPath();
+            ctx.arc(sP2.x, sP2.y, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.font = '700 11px Inter, sans-serif';
+            ctx.fillText('P₂', sP2.x - 16, sP2.y + (ray.P2.y >= 0 ? -7 : 15));
+            ctx.restore();
+          }
+        }
+      }
+
+      /**
+       * 2つの焦点 F1(c, 0), F2(-c, 0) の描画
+       * 双曲線の右焦点 F1 と左焦点 F2 が一致していることを明確に強調
+       */
+      function drawFoci(geom) {
+        const sF1 = toScreen(geom.c, 0);
+        const sF2 = toScreen(-geom.c, 0);
+
+        ctx.save();
+
+        // F2（最終収束点＝双曲線の左側の焦点）の二重強調リング
+        ctx.fillStyle = 'rgba(225, 29, 72, 0.14)';
+        ctx.beginPath();
+        ctx.arc(sF2.x, sF2.y, 15, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(225, 29, 72, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(sF2.x, sF2.y, 10, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // F1（放物線の焦点 ＝ 双曲線の右側の焦点）
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.arc(sF1.x, sF1.y, 4.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.font = '700 12px Inter, "Noto Sans JP", sans-serif';
+        ctx.fillStyle = '#be123c';
+        ctx.fillText(`F₁(${geom.c.toFixed(1)}, 0)`, sF1.x - 26, sF1.y + 19);
+        ctx.font = '500 10px "Noto Sans JP", sans-serif';
+        ctx.fillStyle = '#64748b';
+        ctx.fillText('放物線 & 双曲線の右焦点', sF1.x - 52, sF1.y + 32);
+
+        // F2（双曲線の左側の焦点 ＝ 最終収束点）
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.arc(sF2.x, sF2.y, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.font = '700 12px Inter, "Noto Sans JP", sans-serif';
+        ctx.fillStyle = '#be123c';
+        ctx.fillText(`F₂(-${geom.c.toFixed(1)}, 0)`, sF2.x - 30, sF2.y + 21);
+        ctx.font = '600 10px "Noto Sans JP", sans-serif';
+        ctx.fillStyle = '#e11d48';
+        ctx.fillText('双曲線の左焦点（収束点）', sF2.x - 54, sF2.y + 34);
+
+        ctx.restore();
+      }
+
+      /**
+       * UI上の数値・方程式表示を更新
+       */
+      function updateReadouts(geom, primaryRay) {
+        const { a, b, c, p, xv } = geom;
+
+        ui.liveCoordsDisplay.textContent = `F₁(${c.toFixed(2)}, 0), F₂(-${c.toFixed(2)}, 0) | 2a = ${(2 * a).toFixed(2)}`;
+        const xvSign = xv >= 0 ? `- ${xv.toFixed(2)}` : `+ ${Math.abs(xv).toFixed(2)}`;
+        ui.eqParabola.textContent = `放物線: y² = ${(4 * p).toFixed(1)}(x ${xvSign})`;
+        ui.eqHyperbola.textContent = `双曲線: x²/${a.toFixed(1)}² - y²/${b.toFixed(1)}² = 1`;
+        ui.eqFoci.textContent = `焦点距離 c = √(a² + b²) = ${c.toFixed(2)}`;
+
+        if (state.mode === 'multi') {
+          ui.statP1.textContent = `複数光線 (${state.rayCount} 本照射中)`;
+          ui.statAngle1.textContent = '全光線が放物面で F₁ 方向へ反射';
+          ui.statP2.textContent = `双曲線右枝 (x ≥ ${a.toFixed(2)}) で再反射`;
+          ui.statAngle2.textContent = '全反射点 P₂ で |P₂F₁ - P₂F₂| = 2a';
+          ui.statF2.textContent = `F₂(-${c.toFixed(2)}, 0.00) に一点収束`;
+          ui.statStatus.textContent = `双曲線の左焦点 F₂ に全光線が集光`;
+          return;
+        }
+
+        if (!primaryRay || primaryRay.type === 'hole') {
+          ui.statP1.textContent = '中央開口部を通過（反射なし）';
+          ui.statAngle1.textContent = `|y₀| < ${state.holeRadius.toFixed(2)}`;
+          ui.statP2.textContent = '—';
+          ui.statAngle2.textContent = '—';
+          ui.statF2.textContent = '主鏡の穴をそのまま通過';
+          ui.statStatus.textContent = 'スライダーで |y₀| を大きくしてください';
+        } else if (primaryRay.type === 'miss_parabola') {
+          ui.statP1.textContent = '主鏡の外側を通過';
+          ui.statAngle1.textContent = `|y₀| > ${state.parabolaAperture.toFixed(2)}`;
+          ui.statP2.textContent = '—';
+          ui.statAngle2.textContent = '—';
+          ui.statF2.textContent = '放物面に当たりません';
+          ui.statStatus.textContent = '主鏡の有効径内に y₀ を調整してください';
+        } else if (primaryRay.type === 'miss_hyperbola') {
+          ui.statP1.textContent = `P₁(${primaryRay.P1.x.toFixed(2)}, ${primaryRay.P1.y.toFixed(2)})`;
+          ui.statAngle1.textContent = `入射角 = 反射角 = ${primaryRay.angle1Deg.toFixed(1)}°`;
+          ui.statP2.textContent = '副鏡（双曲面）の外側を通過';
+          ui.statAngle2.textContent = '副鏡に当たらず F₁ を直進通過';
+          ui.statF2.textContent = `F₁(${c.toFixed(2)}, 0.00) に集光`;
+          ui.statStatus.textContent = '放物線単体の焦点 F₁ へ到達';
+        } else {
+          const distP2F1 = Math.hypot(primaryRay.P2.x - primaryRay.F1.x, primaryRay.P2.y - primaryRay.F1.y);
+          const distP2F2 = Math.hypot(primaryRay.P2.x - primaryRay.F2.x, primaryRay.P2.y - primaryRay.F2.y);
+          const diffDist = Math.abs(distP2F1 - distP2F2);
+
+          ui.statP1.textContent = `P₁(${primaryRay.P1.x.toFixed(2)}, ${primaryRay.P1.y.toFixed(2)})`;
+          ui.statAngle1.textContent = `入射角 = 反射角 = ${primaryRay.angle1Deg.toFixed(1)}°`;
+          ui.statP2.textContent = `P₂(${primaryRay.P2.x.toFixed(2)}, ${primaryRay.P2.y.toFixed(2)})`;
+          ui.statAngle2.textContent = `入射角 = 反射角 = ${primaryRay.angle2Deg.toFixed(1)}°`;
+          ui.statF2.textContent = `F₂(-${c.toFixed(2)}, 0.00) に一致・収束`;
+          ui.statStatus.textContent = `|P₂F₁ - P₂F₂| = ${diffDist.toFixed(2)} (= 2a)`;
+        }
+      }
+
+      /**
+       * メイン描画フレーム
+       */
+      function render() {
+        ctx.clearRect(0, 0, view.width, view.height);
+        const geom = getGeometry();
+
+        drawGrid();
+        drawParabola(geom);
+        drawHyperbola(geom);
+
+        let primaryRay = null;
+        if (state.mode === 'single') {
+          primaryRay = traceRay(state.y0, geom);
+          drawRay(primaryRay, true);
+        } else {
+          const halfCount = Math.floor(state.rayCount / 2);
+          const minY = state.holeRadius + 0.35;
+          const maxY = Math.min(state.parabolaAperture - 0.25, 5.2);
+          for (let i = 0; i < halfCount; i++) {
+            const y = minY + ((maxY - minY) * i) / Math.max(1, halfCount - 1);
+            drawRay(traceRay(y, geom), false);
+            drawRay(traceRay(-y, geom), false);
+          }
+        }
+
+        drawFoci(geom);
+        updateReadouts(geom, primaryRay);
+      }
+
+      /**
+       * アニメーションループ
+       */
+      let lastTime = 0;
+      function animate(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = (timestamp - lastTime) / 1000;
+        lastTime = timestamp;
+
+        if (state.isPlaying && state.animProgress < 1.0) {
+          state.animProgress = Math.min(1.0, state.animProgress + dt * 0.65);
+        }
+
+        render();
+        requestAnimationFrame(animate);
+      }
+
+      /**
+       * キャンバス上のポインタ操作で y0 を変更
+       */
+      function updateY0FromClientY(clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const py = clientY - rect.top;
+        const mathY = toMath(0, py).y;
+        const clampedY = Math.max(-5.5, Math.min(5.5, Math.round(mathY * 20) / 20));
+        state.y0 = clampedY;
+        ui.y0Slider.value = clampedY;
+        ui.y0Value.textContent = clampedY.toFixed(2);
+        if (state.mode !== 'single') {
+          setMode('single');
+        }
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        state.isDragging = true;
+        canvas.setPointerCapture(e.pointerId);
+        updateY0FromClientY(e.clientY);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.isDragging) return;
+        updateY0FromClientY(e.clientY);
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        state.isDragging = false;
+        if (canvas.hasPointerCapture(e.pointerId)) {
+          canvas.releasePointerCapture(e.pointerId);
+        }
+      });
+
+      /**
+       * モード切替ハンドラ
+       */
+      function setMode(newMode) {
+        state.mode = newMode;
+        if (newMode === 'single') {
+          ui.modeSingleBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold bg-white text-blue-600 shadow-sm transition';
+          ui.modeMultiBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+          ui.singleRayControl.classList.remove('hidden');
+          ui.multiRayControl.classList.add('hidden');
+        } else {
+          ui.modeMultiBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold bg-white text-blue-600 shadow-sm transition';
+          ui.modeSingleBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+          ui.multiRayControl.classList.remove('hidden');
+          ui.singleRayControl.classList.add('hidden');
+        }
+      }
+
+      ui.modeSingleBtn.addEventListener('click', () => setMode('single'));
+      ui.modeMultiBtn.addEventListener('click', () => setMode('multi'));
+
+      ui.y0Slider.addEventListener('input', (e) => {
+        state.y0 = parseFloat(e.target.value);
+        ui.y0Value.textContent = state.y0.toFixed(2);
+      });
+
+      ui.rayCountSlider.addEventListener('input', (e) => {
+        state.rayCount = parseInt(e.target.value, 10);
+        ui.rayCountValue.textContent = `${state.rayCount} 本`;
+      });
+
+      ui.pSlider.addEventListener('input', (e) => {
+        state.p = parseFloat(e.target.value);
+        ui.pValue.textContent = state.p.toFixed(2);
+        resizeCanvas();
+      });
+
+      ui.aSlider.addEventListener('input', (e) => {
+        state.a = parseFloat(e.target.value);
+        ui.aValue.textContent = state.a.toFixed(2);
+        resizeCanvas();
+      });
+
+      ui.bSlider.addEventListener('input', (e) => {
+        state.b = parseFloat(e.target.value);
+        ui.bValue.textContent = state.b.toFixed(2);
+        resizeCanvas();
+      });
+
+      ui.toggleAsymptotes.addEventListener('change', (e) => {
+        state.showAsymptotes = e.target.checked;
+      });
+
+      ui.toggleHyperbolaDef.addEventListener('change', (e) => {
+        state.showHyperbolaDef = e.target.checked;
+      });
+
+      ui.toggleGrid.addEventListener('change', (e) => {
+        state.showGrid = e.target.checked;
+      });
+
+      ui.playPauseBtn.addEventListener('click', () => {
+        state.isPlaying = !state.isPlaying;
+        ui.playPauseIcon.textContent = state.isPlaying ? '❚❚' : '▶';
+        ui.playPauseText.textContent = state.isPlaying ? '一時停止' : '再生';
+      });
+
+      ui.restartAnimBtn.addEventListener('click', () => {
+        state.animProgress = 0.0;
+        state.isPlaying = true;
+        ui.playPauseIcon.textContent = '❚❚';
+        ui.playPauseText.textContent = '一時停止';
+      });
+
+      ui.resetBtn.addEventListener('click', () => {
+        state.a = 3.0;
+        state.b = 4.0;
+        state.p = 5.5;
+        state.y0 = 3.2;
+        state.rayCount = 8;
+        state.showAsymptotes = true;
+        state.showHyperbolaDef = true;
+        state.showGrid = true;
+        state.animProgress = 0.0;
+        state.isPlaying = true;
+
+        ui.aSlider.value = state.a;
+        ui.aValue.textContent = state.a.toFixed(2);
+        ui.bSlider.value = state.b;
+        ui.bValue.textContent = state.b.toFixed(2);
+        ui.pSlider.value = state.p;
+        ui.pValue.textContent = state.p.toFixed(2);
+        ui.y0Slider.value = state.y0;
+        ui.y0Value.textContent = state.y0.toFixed(2);
+        ui.rayCountSlider.value = state.rayCount;
+        ui.rayCountValue.textContent = `${state.rayCount} 本`;
+        ui.toggleAsymptotes.checked = true;
+        ui.toggleHyperbolaDef.checked = true;
+        ui.toggleGrid.checked = true;
+        ui.playPauseIcon.textContent = '❚❚';
+        ui.playPauseText.textContent = '一時停止';
+
+        setMode('single');
+        resizeCanvas();
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      window.onload = function () {
+        resizeCanvas();
+        state.animProgress = 0.0;
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
