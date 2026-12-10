@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>高校数学Ⅱ：三角関数のグラフ シミュレーション</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- KaTeX CDN for authentic TeX math rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* KaTeX 微調整 */
+        .katex {
+            font-size: 1.05em;
+        }
+        .katex-eq-main .katex {
+            font-size: 1.18em;
+        }
+        @media (min-width: 640px) {
+            .katex-eq-main .katex {
+                font-size: 1.32em;
+            }
+        }
+        /* カスタムレンジスライダー（指で操作しやすい大きめサイズ） */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+            height: 28px;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 7px;
+            border-radius: 999px;
+            background: #e2e8f0;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #2563eb;
+            border: 2.5px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+            margin-top: -8.5px;
+            transition: transform 0.08s ease;
+        }
+        input[type="range"]:active::-webkit-slider-thumb {
+            transform: scale(1.16);
+        }
+        /* パラメータ別アクセントカラー */
+        .slider-a::-webkit-slider-thumb { background: #e11d48; }
+        .slider-k::-webkit-slider-thumb { background: #0284c7; }
+        .slider-p::-webkit-slider-thumb { background: #059669; }
+        .slider-q::-webkit-slider-thumb { background: #7c3aed; }
+
+        /* キャンバスのタッチ操作制御 */
+        #canvasContainer {
+            touch-action: none;
+        }
+        /* 横スクロールバー非表示（クイックチップ用） */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- コンパクトヘッダー -->
+    <header class="bg-white border-b border-slate-200 z-30 shrink-0">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-serif italic font-bold text-base sm:text-lg shadow-xs">
+                    f(θ)
+                </div>
+                <div>
+                    <h1 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">三角関数のグラフ</h1>
+                    <p class="text-[11px] text-slate-500 hidden sm:block">高校数学Ⅱ：拡大・縮小と平行移動</p>
+                </div>
+            </div>
+
+            <!-- 関数切り替えタブ -->
+            <div class="flex bg-slate-100 p-0.5 sm:p-1 rounded-xl border border-slate-200/80" role="tablist">
+                <button id="tab-sin" onclick="setFuncType('sin')" class="px-3 sm:px-4 py-1 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-blue-600 shadow-xs">
+                    sin
+                </button>
+                <button id="tab-cos" onclick="setFuncType('cos')" class="px-3 sm:px-4 py-1 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900">
+                    cos
+                </button>
+                <button id="tab-tan" onclick="setFuncType('tan')" class="px-3 sm:px-4 py-1 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900">
+                    tan
+                </button>
+            </div>
+
+            <!-- リセットボタン -->
+            <button onclick="resetParams()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 text-xs font-bold transition-colors">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>リセット</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ：スマホでは上部スティッキー表示、PCでは左右2ペイン -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-2.5 sm:px-6 py-2.5 sm:py-5 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5 items-start">
+
+        <!-- 左（モバイルでは上部スティッキー）：数式バー ＋ グラフキャンバス ＋ 性質カード (7列) -->
+        <div class="lg:col-span-7 flex flex-col gap-2.5 sm:gap-3.5 sticky top-0 lg:top-4 z-20 bg-[#f8fafc] pb-1 lg:pb-0">
+
+            <!-- TeX数式＆周期コンパクトカード -->
+            <div class="bg-white rounded-xl sm:rounded-2xl border border-slate-200 shadow-xs px-3 py-2 sm:px-4 sm:py-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <!-- メイン方程式（TeX表示） -->
+                    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+                        <span class="shrink-0 text-[10px] sm:text-xs font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100">式</span>
+                        <div id="eq-expanded" class="katex-eq-main text-slate-900 whitespace-nowrap"></div>
+                    </div>
+
+                    <!-- 周期バッジ（TeX表示） -->
+                    <div class="flex items-center gap-1.5 bg-sky-50 border border-sky-200/80 px-2.5 py-1 rounded-lg shrink-0">
+                        <span class="text-[11px] font-bold text-sky-800">周期</span>
+                        <div id="badge-period" class="text-sky-900 font-bold"></div>
+                    </div>
+                </div>
+
+                <!-- 括弧でくくった変形後の式（平行移動がわかる形） -->
+                <div id="eq-factored-row" class="mt-1.5 pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+                    <div class="flex items-center gap-2 whitespace-nowrap">
+                        <span class="shrink-0 text-[10px] sm:text-xs font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200/70">標準形</span>
+                        <div id="eq-factored" class="text-slate-800 text-sm sm:text-base"></div>
+                    </div>
+                    <div id="shift-summary-inline" class="text-[11px] sm:text-xs text-slate-500 whitespace-nowrap hidden sm:block"></div>
+                </div>
+
+                <!-- b=0 警告メッセージ -->
+                <div id="warning-k0" class="hidden mt-1.5 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px] sm:text-xs">
+                    <strong>k = 0</strong> のため θ の係数が 0 となり、周期を持たない定数関数（水平直線）になります。
+                </div>
+            </div>
+
+            <!-- グラフキャンバスカード -->
+            <div class="bg-white rounded-xl sm:rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+                <!-- ツールバー：目盛り系統切替（π/6系・π/4系）＆表示ガイドトグル -->
+                <div class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-1.5 text-xs">
+                    <!-- 左：目盛り刻み切り替え -->
+                    <div class="flex items-center gap-1 bg-slate-200/70 p-0.5 rounded-lg">
+                        <button id="tick-pi6" onclick="setTickMode('pi6')" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-white text-slate-800 shadow-2xs transition-all">
+                            π/6 刻み
+                        </button>
+                        <button id="tick-pi4" onclick="setTickMode('pi4')" class="px-2 py-0.5 rounded-md text-[11px] font-bold text-slate-600 hover:text-slate-900 transition-all">
+                            π/4 刻み
+                        </button>
+                    </div>
+
+                    <!-- 中央：各種ガイド表示トグル -->
+                    <div class="flex items-center gap-2 sm:gap-3">
+                        <label class="inline-flex items-center gap-1 cursor-pointer select-none text-slate-700 font-medium text-[11px] sm:text-xs">
+                            <input type="checkbox" id="toggle-base" checked onchange="draw()" class="w-3.5 h-3.5 rounded text-slate-800 border-slate-300">
+                            <span>基準線</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1 cursor-pointer select-none text-slate-700 font-medium text-[11px] sm:text-xs">
+                            <input type="checkbox" id="toggle-period" checked onchange="draw()" class="w-3.5 h-3.5 rounded text-slate-800 border-slate-300">
+                            <span>周期</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1 cursor-pointer select-none text-slate-700 font-medium text-[11px] sm:text-xs">
+                            <input type="checkbox" id="toggle-shift" checked onchange="draw()" class="w-3.5 h-3.5 rounded text-slate-800 border-slate-300">
+                            <span>平行移動</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1 cursor-pointer select-none text-slate-700 font-medium text-[11px] sm:text-xs">
+                            <input type="checkbox" id="toggle-keypoints" checked onchange="draw()" class="w-3.5 h-3.5 rounded text-slate-800 border-slate-300">
+                            <span>主要点</span>
+                        </label>
+                    </div>
+
+                    <!-- 右：ズーム＆表示位置リセットボタン -->
+                    <div class="flex items-center gap-1">
+                        <button onclick="resetView()" class="px-1.5 h-6 flex items-center justify-center bg-white border border-slate-200 rounded-md text-[10px] font-bold text-slate-700 hover:bg-slate-100">表示リセット</button>
+                        <button onclick="zoomGraph(1.25)" aria-label="拡大" class="w-6 h-6 flex items-center justify-center bg-white border border-slate-200 rounded-md text-xs font-bold text-slate-700 hover:bg-slate-100">+</button>
+                        <button onclick="zoomGraph(0.8)" aria-label="縮小" class="w-6 h-6 flex items-center justify-center bg-white border border-slate-200 rounded-md text-xs font-bold text-slate-700 hover:bg-slate-100">-</button>
+                    </div>
+                </div>
+
+                <!-- レスポンシブCanvas（スマホは235px〜260pxで操作パネルと同時表示、PCは410px） -->
+                <div id="canvasContainer" class="relative w-full h-[235px] sm:h-[340px] lg:h-[410px] bg-white cursor-grab active:cursor-grabbing">
+                    <canvas id="graphCanvas" class="block w-full h-full"></canvas>
+                    <div class="absolute bottom-1.5 right-2 pointer-events-none text-[10px] text-slate-400 bg-white/85 px-1.5 py-0.5 rounded">
+                        ドラッグで横スクロール / ピンチ・ホイールで拡大縮小
+                    </div>
+                </div>
+            </div>
+
+            <!-- PC表示用の詳細性質カード（スマホでは下部セクションに配置してグラフ直下にスライダーを近づける） -->
+            <div class="hidden lg:grid grid-cols-4 gap-3">
+                <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs">
+                    <div class="text-[11px] font-bold text-slate-400 mb-1">周期 <span class="font-serif italic">T</span></div>
+                    <div id="prop-period-pc" class="text-sky-700 font-bold"></div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs">
+                    <div class="text-[11px] font-bold text-slate-400 mb-1">θ軸方向の平行移動</div>
+                    <div id="prop-shift-x-pc" class="text-emerald-700 font-bold"></div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs">
+                    <div class="text-[11px] font-bold text-slate-400 mb-1">y軸方向の平行移動</div>
+                    <div id="prop-shift-y-pc" class="text-violet-700 font-bold"></div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs">
+                    <div class="text-[11px] font-bold text-slate-400 mb-1">値域 / 振幅</div>
+                    <div id="prop-range-pc" class="text-rose-700 font-bold text-sm"></div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 右（モバイルでは下部スクロール領域）：実数スライダー＆クイック基準値ボタン (5列) -->
+        <div class="lg:col-span-5 flex flex-col gap-3 sm:gap-4 pb-8">
+
+            <!-- パラメータ操作パネル -->
+            <div class="bg-white rounded-xl sm:rounded-2xl border border-slate-200 shadow-xs p-3 sm:p-4 flex flex-col gap-3">
+
+                <!-- パラメータ a -->
+                <div class="p-2.5 sm:p-3 rounded-xl bg-rose-50/45 border border-rose-100">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-md bg-rose-600 text-white font-serif italic font-bold flex items-center justify-center text-sm shadow-2xs">a</span>
+                            <div>
+                                <div class="text-xs sm:text-sm font-bold text-slate-800">y軸方向の拡大・縮小</div>
+                                <div class="text-[10px] text-slate-500 hidden sm:block">負の値はθ軸に関して対称移動</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button onclick="nudgeParam('a', -0.01)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-600 active:bg-slate-100">-0.01</button>
+                            <div id="val-a" class="min-w-[2.8rem] text-center font-bold text-rose-700 text-sm"></div>
+                            <input type="number" id="input-a" min="-5" max="5" step="0.01" value="1" onchange="updateFromInput('a', this.value)" class="w-16 h-7 px-1.5 text-center text-xs font-bold text-slate-800 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-rose-500">
+                            <button onclick="nudgeParam('a', 0.01)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-600 active:bg-slate-100">+0.01</button>
+                        </div>
+                    </div>
+                    <input type="range" id="slider-a" min="-5" max="5" step="0.01" value="1" oninput="updateFromSlider('a', this.value)" class="w-full slider-a mt-1">
+                    <!-- クイック基準値チップ -->
+                    <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pt-1">
+                        <span class="text-[10px] text-slate-400 shrink-0 mr-0.5">基準:</span>
+                        <button onclick="setParamSmooth('a', -2)" class="px-2 py-0.5 rounded bg-white border border-rose-200/80 text-[11px] font-medium text-slate-700 hover:bg-rose-50 shrink-0">-2</button>
+                        <button onclick="setParamSmooth('a', -1)" class="px-2 py-0.5 rounded bg-white border border-rose-200/80 text-[11px] font-medium text-slate-700 hover:bg-rose-50 shrink-0">-1</button>
+                        <button onclick="setParamSmooth('a', -0.5)" class="px-2 py-0.5 rounded bg-white border border-rose-200/80 text-[11px] font-medium text-slate-700 hover:bg-rose-50 shrink-0">-0.5</button>
+                        <button onclick="setParamSmooth('a', 0.5)" class="px-2 py-0.5 rounded bg-white border border-rose-200/80 text-[11px] font-medium text-slate-700 hover:bg-rose-50 shrink-0">0.5</button>
+                        <button onclick="setParamSmooth('a', 1)" class="px-2 py-0.5 rounded bg-white border border-rose-200/80 text-[11px] font-bold text-rose-700 hover:bg-rose-50 shrink-0">1</button>
+                        <button onclick="setParamSmooth('a', 2)" class="px-2 py-0.5 rounded bg-white border border-rose-200/80 text-[11px] font-medium text-slate-700 hover:bg-rose-50 shrink-0">2</button>
+                        <button onclick="setParamSmooth('a', 3)" class="px-2 py-0.5 rounded bg-white border border-rose-200/80 text-[11px] font-medium text-slate-700 hover:bg-rose-50 shrink-0">3</button>
+                    </div>
+                </div>
+
+                <!-- パラメータ k (-10 ～ 10) -->
+                <div class="p-2.5 sm:p-3 rounded-xl bg-sky-50/45 border border-sky-100">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-md bg-sky-600 text-white font-serif italic font-bold flex items-center justify-center text-sm shadow-2xs">k</span>
+                            <div>
+                                <div class="text-xs sm:text-sm font-bold text-slate-800">θ軸方向の拡大・縮小（周期）</div>
+                                <div class="text-[10px] text-slate-500 hidden sm:block">-10 〜 10（θ軸方向に 1/|k| 倍）</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button onclick="nudgeParam('k', -0.01)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-600 active:bg-slate-100">-0.01</button>
+                            <div id="val-k" class="min-w-[2.8rem] text-center font-bold text-sky-700 text-sm"></div>
+                            <input type="number" id="input-k" min="-10" max="10" step="0.01" value="1" onchange="updateFromInput('k', this.value)" class="w-16 h-7 px-1.5 text-center text-xs font-bold text-slate-800 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500">
+                            <button onclick="nudgeParam('k', 0.01)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-600 active:bg-slate-100">+0.01</button>
+                        </div>
+                    </div>
+                    <input type="range" id="slider-k" min="-10" max="10" step="0.01" value="1" oninput="updateFromSlider('k', this.value)" class="w-full slider-k mt-1">
+                    <!-- クイック基準値チップ -->
+                    <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pt-1">
+                        <span class="text-[10px] text-slate-400 shrink-0 mr-0.5">基準:</span>
+                        <button onclick="setParamSmooth('k', -5)" class="px-2 py-0.5 rounded bg-white border border-sky-200/80 text-[11px] font-medium text-slate-700 hover:bg-sky-50 shrink-0">-5</button>
+                        <button onclick="setParamSmooth('k', -2)" class="px-2 py-0.5 rounded bg-white border border-sky-200/80 text-[11px] font-medium text-slate-700 hover:bg-sky-50 shrink-0">-2</button>
+                        <button onclick="setParamSmooth('k', -1)" class="px-2 py-0.5 rounded bg-white border border-sky-200/80 text-[11px] font-medium text-slate-700 hover:bg-sky-50 shrink-0">-1</button>
+                        <button onclick="setParamSmooth('k', -0.5)" class="px-2 py-0.5 rounded bg-white border border-sky-200/80 text-[11px] font-medium text-slate-700 hover:bg-sky-50 shrink-0">-0.5</button>
+                        <button onclick="setParamSmooth('k', 0.5)" class="px-2 py-0.5 rounded bg-white border border-sky-200/80 text-[11px] font-medium text-slate-700 hover:bg-sky-50 shrink-0">0.5</button>
+                        <button onclick="setParamSmooth('k', 1)" class="px-2 py-0.5 rounded bg-white border border-sky-200/80 text-[11px] font-bold text-sky-700 hover:bg-sky-50 shrink-0">1</button>
+                        <button onclick="setParamSmooth('k', 2)" class="px-2 py-0.5 rounded bg-white border border-sky-200/80 text-[11px] font-medium text-slate-700 hover:bg-sky-50 shrink-0">2</button>
+                        <button onclick="setParamSmooth('k', 3)" class="px-2 py-0.5 rounded bg-white border border-sky-200/80 text-[11px] font-medium text-slate-700 hover:bg-sky-50 shrink-0">3</button>
+                        <button onclick="setParamSmooth('k', 5)" class="px-2 py-0.5 rounded bg-white border border-sky-200/80 text-[11px] font-medium text-slate-700 hover:bg-sky-50 shrink-0">5</button>
+                        <button onclick="setParamSmooth('k', 10)" class="px-2 py-0.5 rounded bg-white border border-sky-200/80 text-[11px] font-medium text-slate-700 hover:bg-sky-50 shrink-0">10</button>
+                    </div>
+                </div>
+
+                <!-- パラメータ p (実数スライダー -2π ～ 2π, step 0.01 + 有名角クイックボタン) -->
+                <div class="p-2.5 sm:p-3 rounded-xl bg-emerald-50/45 border border-emerald-100">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-md bg-emerald-600 text-white font-serif italic font-bold flex items-center justify-center text-sm shadow-2xs">p</span>
+                            <div>
+                                <div class="text-xs sm:text-sm font-bold text-slate-800">位相のずれ（θ軸方向 p/k 移動）</div>
+                                <div class="text-[10px] text-slate-500 hidden sm:block">-2π 〜 2π の連続操作 ＋ 有名角スナップ</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button onclick="nudgeParam('p', -0.01)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-600 active:bg-slate-100">-0.01</button>
+                            <div id="val-p" class="min-w-[3.2rem] text-center font-bold text-emerald-700 text-sm"></div>
+                            <input type="number" id="input-p" min="-6.28" max="6.28" step="0.01" value="0" onchange="updateFromInput('p', this.value)" class="w-16 h-7 px-1.5 text-center text-xs font-bold text-slate-800 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500">
+                            <button onclick="nudgeParam('p', 0.01)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-600 active:bg-slate-100">+0.01</button>
+                        </div>
+                    </div>
+                    <input type="range" id="slider-p" min="-6.283185" max="6.283185" step="0.01" value="0" oninput="updateFromSlider('p', this.value)" class="w-full slider-p mt-1">
+                    <!-- 有名角クイックボタン群 -->
+                    <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pt-1">
+                        <span class="text-[10px] text-slate-400 shrink-0 mr-0.5">有名角:</span>
+                        <button onclick="setParamSmooth('p', -Math.PI)" class="px-2 py-0.5 rounded bg-white border border-emerald-200/80 text-[11px] font-serif text-slate-700 hover:bg-emerald-50 shrink-0">-π</button>
+                        <button onclick="setParamSmooth('p', -Math.PI/2)" class="px-2 py-0.5 rounded bg-white border border-emerald-200/80 text-[11px] font-serif text-slate-700 hover:bg-emerald-50 shrink-0">-π/2</button>
+                        <button onclick="setParamSmooth('p', -Math.PI/3)" class="px-2 py-0.5 rounded bg-white border border-emerald-200/80 text-[11px] font-serif text-slate-700 hover:bg-emerald-50 shrink-0">-π/3</button>
+                        <button onclick="setParamSmooth('p', -Math.PI/4)" class="px-2 py-0.5 rounded bg-white border border-emerald-200/80 text-[11px] font-serif text-slate-700 hover:bg-emerald-50 shrink-0">-π/4</button>
+                        <button onclick="setParamSmooth('p', -Math.PI/6)" class="px-2 py-0.5 rounded bg-white border border-emerald-200/80 text-[11px] font-serif text-slate-700 hover:bg-emerald-50 shrink-0">-π/6</button>
+                        <button onclick="setParamSmooth('p', 0)" class="px-2 py-0.5 rounded bg-white border border-emerald-200/80 text-[11px] font-bold text-emerald-700 hover:bg-emerald-50 shrink-0">0</button>
+                        <button onclick="setParamSmooth('p', Math.PI/6)" class="px-2 py-0.5 rounded bg-white border border-emerald-200/80 text-[11px] font-serif text-slate-700 hover:bg-emerald-50 shrink-0">π/6</button>
+                        <button onclick="setParamSmooth('p', Math.PI/4)" class="px-2 py-0.5 rounded bg-white border border-emerald-200/80 text-[11px] font-serif text-slate-700 hover:bg-emerald-50 shrink-0">π/4</button>
+                        <button onclick="setParamSmooth('p', Math.PI/3)" class="px-2 py-0.5 rounded bg-white border border-emerald-200/80 text-[11px] font-serif text-slate-700 hover:bg-emerald-50 shrink-0">π/3</button>
+                        <button onclick="setParamSmooth('p', Math.PI/2)" class="px-2 py-0.5 rounded bg-white border border-emerald-200/80 text-[11px] font-serif text-slate-700 hover:bg-emerald-50 shrink-0">π/2</button>
+                        <button onclick="setParamSmooth('p', Math.PI)" class="px-2 py-0.5 rounded bg-white border border-emerald-200/80 text-[11px] font-serif text-slate-700 hover:bg-emerald-50 shrink-0">π</button>
+                    </div>
+                </div>
+
+                <!-- パラメータ q -->
+                <div class="p-2.5 sm:p-3 rounded-xl bg-violet-50/45 border border-violet-100">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-md bg-violet-600 text-white font-serif italic font-bold flex items-center justify-center text-sm shadow-2xs">q</span>
+                            <div>
+                                <div class="text-xs sm:text-sm font-bold text-slate-800">y軸方向の平行移動</div>
+                                <div class="text-[10px] text-slate-500 hidden sm:block">グラフ全体が上下にシフト</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button onclick="nudgeParam('q', -0.01)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-600 active:bg-slate-100">-0.01</button>
+                            <div id="val-q" class="min-w-[2.8rem] text-center font-bold text-violet-700 text-sm"></div>
+                            <input type="number" id="input-q" min="-5" max="5" step="0.01" value="0" onchange="updateFromInput('q', this.value)" class="w-16 h-7 px-1.5 text-center text-xs font-bold text-slate-800 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-violet-500">
+                            <button onclick="nudgeParam('q', 0.01)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-600 active:bg-slate-100">+0.01</button>
+                        </div>
+                    </div>
+                    <input type="range" id="slider-q" min="-5" max="5" step="0.01" value="0" oninput="updateFromSlider('q', this.value)" class="w-full slider-q mt-1">
+                    <!-- クイック基準値チップ -->
+                    <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pt-1">
+                        <span class="text-[10px] text-slate-400 shrink-0 mr-0.5">基準:</span>
+                        <button onclick="setParamSmooth('q', -2)" class="px-2 py-0.5 rounded bg-white border border-violet-200/80 text-[11px] font-medium text-slate-700 hover:bg-violet-50 shrink-0">-2</button>
+                        <button onclick="setParamSmooth('q', -1)" class="px-2 py-0.5 rounded bg-white border border-violet-200/80 text-[11px] font-medium text-slate-700 hover:bg-violet-50 shrink-0">-1</button>
+                        <button onclick="setParamSmooth('q', 0)" class="px-2 py-0.5 rounded bg-white border border-violet-200/80 text-[11px] font-bold text-violet-700 hover:bg-violet-50 shrink-0">0</button>
+                        <button onclick="setParamSmooth('q', 1)" class="px-2 py-0.5 rounded bg-white border border-violet-200/80 text-[11px] font-medium text-slate-700 hover:bg-violet-50 shrink-0">1</button>
+                        <button onclick="setParamSmooth('q', 2)" class="px-2 py-0.5 rounded bg-white border border-violet-200/80 text-[11px] font-medium text-slate-700 hover:bg-violet-50 shrink-0">2</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- モバイル表示用の詳細性質グリッド -->
+            <!-- パターン例示プリセット（サブタイトルなし・組み合わせ一覧） -->
+            <div class="bg-white rounded-xl sm:rounded-2xl border border-slate-200 shadow-xs p-3 sm:p-4">
+                <div class="flex items-center justify-between mb-2.5">
+                    <h3 class="text-xs sm:text-sm font-bold text-slate-800">グラフ変形パターン例</h3>
+                    <span class="text-[11px] text-slate-400">タップで再現</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="applyPreset('sin', 1, 1, 0, 0)" class="text-left p-2.5 rounded-xl border border-slate-200 hover:border-slate-400 hover:bg-slate-50 active:bg-slate-100 transition-all">
+                        <div class="text-[11px] font-bold text-slate-600 mb-1">基本形</div>
+                        <div id="preset-tex-1" class="text-slate-900 text-xs sm:text-sm overflow-x-auto no-scrollbar"></div>
+                    </button>
+                    <button onclick="applyPreset('sin', 2, 1, 0, 0)" class="text-left p-2.5 rounded-xl border border-slate-200 hover:border-slate-400 hover:bg-slate-50 active:bg-slate-100 transition-all">
+                        <div class="text-[11px] font-bold text-rose-600 mb-1">a のみ</div>
+                        <div id="preset-tex-2" class="text-slate-900 text-xs sm:text-sm overflow-x-auto no-scrollbar"></div>
+                    </button>
+                    <button onclick="applyPreset('sin', -1, 1, 0, 0)" class="text-left p-2.5 rounded-xl border border-slate-200 hover:border-slate-400 hover:bg-slate-50 active:bg-slate-100 transition-all">
+                        <div class="text-[11px] font-bold text-rose-600 mb-1">a のみ・反転</div>
+                        <div id="preset-tex-3" class="text-slate-900 text-xs sm:text-sm overflow-x-auto no-scrollbar"></div>
+                    </button>
+                    <button onclick="applyPreset('sin', 1, 2, 0, 0)" class="text-left p-2.5 rounded-xl border border-slate-200 hover:border-slate-400 hover:bg-slate-50 active:bg-slate-100 transition-all">
+                        <div class="text-[11px] font-bold text-sky-600 mb-1">k のみ</div>
+                        <div id="preset-tex-4" class="text-slate-900 text-xs sm:text-sm overflow-x-auto no-scrollbar"></div>
+                    </button>
+                    <button onclick="applyPreset('sin', 1, 6, 0, 0)" class="text-left p-2.5 rounded-xl border border-slate-200 hover:border-slate-400 hover:bg-slate-50 active:bg-slate-100 transition-all">
+                        <div class="text-[11px] font-bold text-sky-600 mb-1">k のみ・極端</div>
+                        <div id="preset-tex-5" class="text-slate-900 text-xs sm:text-sm overflow-x-auto no-scrollbar"></div>
+                    </button>
+                    <button onclick="applyPreset('sin', 1, 1, Math.PI/3, 0)" class="text-left p-2.5 rounded-xl border border-slate-200 hover:border-slate-400 hover:bg-slate-50 active:bg-slate-100 transition-all">
+                        <div class="text-[11px] font-bold text-emerald-600 mb-1">p のみ</div>
+                        <div id="preset-tex-6" class="text-slate-900 text-xs sm:text-sm overflow-x-auto no-scrollbar"></div>
+                    </button>
+                    <button onclick="applyPreset('sin', 1, 1, 0, 2)" class="text-left p-2.5 rounded-xl border border-slate-200 hover:border-slate-400 hover:bg-slate-50 active:bg-slate-100 transition-all">
+                        <div class="text-[11px] font-bold text-violet-600 mb-1">q のみ</div>
+                        <div id="preset-tex-7" class="text-slate-900 text-xs sm:text-sm overflow-x-auto no-scrollbar"></div>
+                    </button>
+                    <button onclick="applyPreset('sin', 2, 3, 0, 0)" class="text-left p-2.5 rounded-xl border border-slate-200 hover:border-slate-400 hover:bg-slate-50 active:bg-slate-100 transition-all">
+                        <div class="text-[11px] font-bold text-slate-700 mb-1">a, k の組み合わせ</div>
+                        <div id="preset-tex-8" class="text-slate-900 text-xs sm:text-sm overflow-x-auto no-scrollbar"></div>
+                    </button>
+                    <button onclick="applyPreset('sin', 1, 2, Math.PI/3, 0)" class="text-left p-2.5 rounded-xl border border-slate-200 hover:border-slate-400 hover:bg-slate-50 active:bg-slate-100 transition-all">
+                        <div class="text-[11px] font-bold text-slate-700 mb-1">k, p の組み合わせ</div>
+                        <div id="preset-tex-9" class="text-slate-900 text-xs sm:text-sm overflow-x-auto no-scrollbar"></div>
+                    </button>
+                    <button onclick="applyPreset('sin', 2, 2, Math.PI/2, 0)" class="text-left p-2.5 rounded-xl border border-slate-200 hover:border-slate-400 hover:bg-slate-50 active:bg-slate-100 transition-all">
+                        <div class="text-[11px] font-bold text-slate-700 mb-1">a, k, p の組み合わせ</div>
+                        <div id="preset-tex-10" class="text-slate-900 text-xs sm:text-sm overflow-x-auto no-scrollbar"></div>
+                    </button>
+                    <button onclick="applyPreset('cos', 2, 2, Math.PI/3, 1)" class="col-span-2 text-left p-2.5 rounded-xl border border-slate-200 hover:border-slate-400 hover:bg-slate-50 active:bg-slate-100 transition-all">
+                        <div class="text-[11px] font-bold text-slate-800 mb-1">a, k, p, q すべて</div>
+                        <div id="preset-tex-11" class="text-slate-900 text-xs sm:text-sm overflow-x-auto no-scrollbar"></div>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        /**
+         * 高校数学Ⅱ 三角関数のグラフ インタラクティブシミュレーション
+         * - パラメータ: a, k, p, q（すべて実数 0.01刻み）
+         * - k は -10 ～ 10 まで対応
+         * - グラフ曲線は視認性の高い黒 (#0f172a) で描画
+         */
+        const state = {
+            funcType: 'sin',
+            a: 1,
+            k: 1,
+            p: 0,
+            q: 0,
+            tickMode: 'pi6', // 'pi6' (30°系: π/6, π/3, π/2...) | 'pi4' (45°系: π/4, π/2, 3π/4...)
+            xCenter: 0,
+            xHalfSpan: 2.15 * Math.PI // 片側の表示幅
+        };
+
+        // アニメーション補間用
+        const animState = {
+            a: 1,
+            k: 1,
+            p: 0,
+            q: 0,
+            animating: false
+        };
+
+        // KaTeX安全レンダリングヘルパー
+        function renderTex(elementId, texString) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            if (window.katex) {
+                try {
+                    katex.render(texString, el, {
+                        throwOnError: false,
+                        displayMode: false
+                    });
+                } catch (e) {
+                    el.textContent = texString;
+                }
+            } else {
+                el.textContent = texString;
+            }
+        }
+
+        // 最大公約数
+        function gcd(x, y) {
+            x = Math.abs(Math.round(x));
+            y = Math.abs(Math.round(y));
+            while (y) {
+                const t = y;
+                y = x % y;
+                x = t;
+            }
+            return x;
+        }
+
+        /**
+         * 実数を「綺麗な分数（分母 1, 2, 3, 4, 6, 8, 12）」に近似できるか判定
+         * 誤差が 1e-4 以内なら { num, den } を返し、そうでなければ null を返す
+         */
+        function detectSimpleFraction(val) {
+            if (Math.abs(val) < 1e-6) return { num: 0, den: 1 };
+            const sign = val < 0 ? -1 : 1;
+            const absVal = Math.abs(val);
+            const allowedDens = [1, 2, 3, 4, 5, 6, 8, 10, 12];
+            for (const den of allowedDens) {
+                const num = Math.round(absVal * den);
+                if (Math.abs(absVal - num / den) < 1e-4) {
+                    const g = gcd(num, den);
+                    return { num: sign * (num / g), den: den / g };
+                }
+            }
+            return null;
+        }
+
+        /**
+         * 一般の実数（a, k, q など）をTeX文字列にフォーマット
+         * @param {number} val 数値
+         * @param {boolean} showPlus 正の場合に '+' を付けるか
+         */
+        function formatRealTex(val, showPlus = false) {
+            if (Math.abs(val) < 1e-6) return showPlus ? '' : '0';
+            const frac = detectSimpleFraction(val);
+            if (frac) {
+                const sign = frac.num < 0 ? '-' : (showPlus ? '+' : '');
+                const absN = Math.abs(frac.num);
+                if (frac.den === 1) {
+                    return `${sign}${absN}`;
+                }
+                return `${sign}\\frac{${absN}}{${frac.den}}`;
+            }
+            const rounded = Number(val.toFixed(2));
+            const sign = rounded < 0 ? '-' : (showPlus ? '+' : '');
+            return `${sign}${Math.abs(rounded)}`;
+        }
+
+        /**
+         * 係数としてのTeX表現（1 や -1 を省略する）
+         */
+        function formatCoefTex(val) {
+            if (Math.abs(val - 1) < 1e-6) return '';
+            if (Math.abs(val + 1) < 1e-6) return '-';
+            return formatRealTex(val, false);
+        }
+
+        /**
+         * ラジアン値（c や c/b や周期など）をTeX文字列にフォーマット
+         * πの有理数倍（分母 1,2,3,4,6,8,12,24）に一致する場合は \frac{\pi}{6} 等で表記
+         */
+        function formatRadianTex(radVal, showPlus = false) {
+            if (Math.abs(radVal) < 1e-6) return showPlus ? '' : '0';
+            const ratio = radVal / Math.PI;
+            const sign = ratio < 0 ? '-' : (showPlus ? '+' : '');
+            const absRatio = Math.abs(ratio);
+
+            const allowedDens = [1, 2, 3, 4, 6, 8, 9, 12, 16, 18, 24];
+            for (const den of allowedDens) {
+                const num = Math.round(absRatio * den);
+                if (Math.abs(absRatio - num / den) < 5e-4) {
+                    const g = gcd(num, den);
+                    const n = num / g;
+                    const d = den / g;
+                    if (d === 1) {
+                        return n === 1 ? `${sign}\\pi` : `${sign}${n}\\pi`;
+                    }
+                    const numStr = n === 1 ? '\\pi' : `${n}\\pi`;
+                    return `${sign}\\frac{${numStr}}{${d}}`;
+                }
+            }
+
+            // 有名角以外の実数ラジアンの場合（小数2桁表記）
+            const rounded = Number(radVal.toFixed(2));
+            const rSign = rounded < 0 ? '-' : (showPlus ? '+' : '');
+            return `${rSign}${Math.abs(rounded)}`;
+        }
+
+        /**
+         * UI全体の数式・値域・周期を更新
+         */
+        function updateUI() {
+            const { funcType, a, k, p, q } = state;
+
+            // 各パラメータの現在値TeX表示
+            renderTex('val-a', formatRealTex(a));
+            renderTex('val-k', formatRealTex(k));
+            renderTex('val-p', formatRadianTex(p));
+            renderTex('val-q', formatRealTex(q));
+
+            // スライダーと数値入力ボックスの同期
+            document.getElementById('slider-a').value = a;
+            document.getElementById('slider-k').value = k;
+            document.getElementById('slider-p').value = p;
+            document.getElementById('slider-q').value = q;
+
+            document.getElementById('input-a').value = Number(a.toFixed(2));
+            document.getElementById('input-k').value = Number(k.toFixed(2));
+            document.getElementById('input-p').value = Number(p.toFixed(2));
+            document.getElementById('input-q').value = Number(q.toFixed(2));
+
+            // k=0 警告
+            const warnEl = document.getElementById('warning-k0');
+            if (Math.abs(k) < 1e-6) {
+                warnEl.classList.remove('hidden');
+            } else {
+                warnEl.classList.add('hidden');
+            }
+
+            // 1. 一般形: y = a sin(kθ - p) + q
+            let expandedTex = 'y = ';
+            if (Math.abs(a) < 1e-6) {
+                expandedTex += formatRealTex(q);
+            } else {
+                const aTex = formatCoefTex(a);
+                let innerTex = '';
+                if (Math.abs(k) < 1e-6) {
+                    innerTex = formatRadianTex(-p, false);
+                } else {
+                    const kTex = formatCoefTex(k);
+                    innerTex = `${kTex}\\theta`;
+                    if (Math.abs(p) >= 1e-6) {
+                        const minusPTex = formatRadianTex(-p, true);
+                        innerTex += ` ${minusPTex}`;
+                    }
+                }
+                const needsParens = (Math.abs(k - 1) >= 1e-6 || Math.abs(p) >= 1e-6);
+                const argTex = needsParens ? `\\left(${innerTex}\\right)` : ` ${innerTex}`;
+                expandedTex += `${aTex}\\${funcType}${argTex}`;
+
+                if (Math.abs(q) >= 1e-6) {
+                    expandedTex += ` ${formatRealTex(q, true)}`;
+                }
+            }
+            renderTex('eq-expanded', expandedTex);
+
+            // 2. 平行移動がわかる標準形: y = a sin{k(θ - p/k)} + q
+            const factoredRow = document.getElementById('eq-factored-row');
+            if (Math.abs(a) < 1e-6 || Math.abs(k) < 1e-6) {
+                factoredRow.classList.add('opacity-50');
+                renderTex('eq-factored', '\\text{（周期関数ではありません）}');
+                document.getElementById('shift-summary-inline').textContent = '';
+            } else {
+                factoredRow.classList.remove('opacity-50');
+                const aTex = formatCoefTex(a);
+                const kTex = formatCoefTex(k);
+                const shiftX = p / k;
+
+                let argTex = '';
+                if (Math.abs(p) < 1e-6) {
+                    argTex = Math.abs(k - 1) < 1e-6 ? ' \\theta' : `\\left(${kTex}\\theta\\right)`;
+                } else {
+                    const minusShiftTex = formatRadianTex(-shiftX, true);
+                    if (Math.abs(k - 1) < 1e-6) {
+                        argTex = `\\left(\\theta ${minusShiftTex}\\right)`;
+                    } else {
+                        argTex = `\\left\\{${kTex}\\left(\\theta ${minusShiftTex}\\right)\\right\\}`;
+                    }
+                }
+
+                let factoredTex = `y = ${aTex}\\${funcType}${argTex}`;
+                if (Math.abs(q) >= 1e-6) {
+                    factoredTex += ` ${formatRealTex(q, true)}`;
+                }
+                renderTex('eq-factored', factoredTex);
+
+                // PC用インライン要約
+                const sxTex = formatRadianTex(shiftX, true) || '0';
+                const syTex = formatRealTex(q, true) || '0';
+                const summaryEl = document.getElementById('shift-summary-inline');
+                if (window.katex) {
+                    summaryEl.innerHTML = `θ軸方向: ${katex.renderToString(sxTex)} / y軸方向: ${katex.renderToString(syTex)}`;
+                }
+            }
+
+            // 3. 周期・平行移動量・値域のTeXレンダリング
+            let periodTex = '\\text{なし}';
+            let shiftXTex = '-';
+            if (Math.abs(a) >= 1e-6 && Math.abs(k) >= 1e-6) {
+                const basePeriod = funcType === 'tan' ? Math.PI : 2 * Math.PI;
+                const periodVal = basePeriod / Math.abs(k);
+                periodTex = formatRadianTex(periodVal, false);
+
+                const sx = p / k;
+                shiftXTex = Math.abs(sx) < 1e-6 ? '0' : formatRadianTex(sx, true);
+            }
+            const shiftYTex = Math.abs(q) < 1e-6 ? '0' : formatRealTex(q, true);
+
+            let rangeTex = '';
+            if (funcType === 'tan') {
+                if (Math.abs(a) < 1e-6) {
+                    rangeTex = `y = ${formatRealTex(q)}`;
+                } else {
+                    rangeTex = '\\text{すべての実数（振幅なし）}';
+                }
+            } else {
+                if (Math.abs(a) < 1e-6 || Math.abs(k) < 1e-6) {
+                    const constVal = Math.abs(k) < 1e-6
+                        ? a * (funcType === 'sin' ? Math.sin(-p) : Math.cos(-p)) + q
+                        : q;
+                    rangeTex = `y = ${formatRealTex(constVal)}`;
+                } else {
+                    const absA = Math.abs(a);
+                    const minY = q - absA;
+                    const maxY = q + absA;
+                    rangeTex = `${formatRealTex(minY)} \\le y \\le ${formatRealTex(maxY)}`;
+                }
+            }
+
+            // ヘッダーバッジ＆PC/モバイル双方の性質カードを更新
+            renderTex('badge-period', periodTex);
+            renderTex('prop-period-pc', periodTex);
+            renderTex('prop-shift-x-pc', shiftXTex);
+            renderTex('prop-shift-y-pc', shiftYTex);
+            renderTex('prop-range-pc', rangeTex);
+
+            renderTex('prop-period-mb', periodTex);
+            renderTex('prop-shift-x-mb', shiftXTex);
+            renderTex('prop-shift-y-mb', shiftYTex);
+            renderTex('prop-range-mb', rangeTex);
+        }
+
+        /**
+         * プリセットボタン内のTeX初期描画
+         */
+        function initPresetLabels() {
+            renderTex('preset-tex-1', 'y = \\sin\\theta');
+            renderTex('preset-tex-2', 'y = 2\\sin\\theta');
+            renderTex('preset-tex-3', 'y = -\\sin\\theta');
+            renderTex('preset-tex-4', 'y = \\sin 2\\theta');
+            renderTex('preset-tex-5', 'y = \\sin 6\\theta');
+            renderTex('preset-tex-6', 'y = \\sin\\left(\\theta - \\frac{\\pi}{3}\\right)');
+            renderTex('preset-tex-7', 'y = \\sin\\theta + 2');
+            renderTex('preset-tex-8', 'y = 2\\sin 3\\theta');
+            renderTex('preset-tex-9', 'y = \\sin\\left(2\\theta - \\frac{\\pi}{3}\\right)');
+            renderTex('preset-tex-10', 'y = 2\\sin\\left(2\\theta - \\frac{\\pi}{2}\\right)');
+            renderTex('preset-tex-11', 'y = 2\\cos\\left(2\\theta - \\frac{\\pi}{3}\\right) + 1');
+        }
+
+        /**
+         * 関数切り替え（sin / cos / tan）
+         */
+        function setFuncType(type) {
+            state.funcType = type;
+            ['sin', 'cos', 'tan'].forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                if (t === type) {
+                    btn.className = 'px-3 sm:px-4 py-1 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-blue-600 shadow-xs';
+                } else {
+                    btn.className = 'px-3 sm:px-4 py-1 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900';
+                }
+            });
+            updateUI();
+            draw();
+        }
+
+        /**
+         * θ軸目盛り系統の切り替え（π/6系 vs π/4系）
+         */
+        function setTickMode(mode) {
+            state.tickMode = mode;
+            const btn6 = document.getElementById('tick-pi6');
+            const btn4 = document.getElementById('tick-pi4');
+            if (mode === 'pi6') {
+                btn6.className = 'px-2 py-0.5 rounded-md text-[11px] font-bold bg-white text-slate-800 shadow-2xs transition-all';
+                btn4.className = 'px-2 py-0.5 rounded-md text-[11px] font-bold text-slate-600 hover:text-slate-900 transition-all';
+            } else {
+                btn4.className = 'px-2 py-0.5 rounded-md text-[11px] font-bold bg-white text-slate-800 shadow-2xs transition-all';
+                btn6.className = 'px-2 py-0.5 rounded-md text-[11px] font-bold text-slate-600 hover:text-slate-900 transition-all';
+            }
+            draw();
+        }
+
+        /**
+         * スライダーからの即時実数更新（0.01刻み）
+         */
+        function updateFromSlider(param, rawVal) {
+            state[param] = parseFloat(rawVal);
+            animState[param] = state[param];
+            animState.animating = false;
+            updateUI();
+            draw();
+        }
+
+        /**
+         * 数値入力ボックスからの直接入力更新
+         */
+        function updateFromInput(param, rawVal) {
+            const parsed = parseFloat(rawVal);
+            if (isNaN(parsed)) {
+                updateUI();
+                return;
+            }
+            const limits = {
+                a: [-5, 5],
+                k: [-10, 10],
+                p: [-2 * Math.PI, 2 * Math.PI],
+                q: [-5, 5]
+            };
+            const [minVal, maxVal] = limits[param];
+            const clamped = Math.max(minVal, Math.min(maxVal, parsed));
+            state[param] = clamped;
+            animState[param] = clamped;
+            animState.animating = false;
+            updateUI();
+            draw();
+        }
+
+        /**
+         * 0.01単位の微調整ボタン
+         */
+        function nudgeParam(param, delta) {
+            const limits = {
+                a: [-5, 5],
+                k: [-10, 10],
+                p: [-2 * Math.PI, 2 * Math.PI],
+                q: [-5, 5]
+            };
+            const [minVal, maxVal] = limits[param];
+            const next = Math.round((state[param] + delta) * 100) / 100;
+            state[param] = Math.max(minVal, Math.min(maxVal, next));
+            animState[param] = state[param];
+            updateUI();
+            draw();
+        }
+
+        /**
+         * クイック基準値へ滑らかに遷移
+         */
+        function setParamSmooth(param, targetVal) {
+            state[param] = targetVal;
+            // pがπ/4の倍数なら自動的にπ/4刻み目盛りに切り替えて見やすくする
+            if (param === 'p') {
+                const ratio4 = Math.abs(targetVal / (Math.PI / 4));
+                const ratio6 = Math.abs(targetVal / (Math.PI / 6));
+                if (Math.abs(ratio4 - Math.round(ratio4)) < 1e-4 && Math.abs(ratio6 - Math.round(ratio6)) > 1e-4) {
+                    setTickMode('pi4');
+                } else if (Math.abs(ratio6 - Math.round(ratio6)) < 1e-4 && Math.abs(ratio4 - Math.round(ratio4)) > 1e-4) {
+                    setTickMode('pi6');
+                }
+            }
+            startSmoothAnimation();
+            updateUI();
+        }
+
+        /**
+         * 表示範囲（パン・ズーム）のみリセット
+         */
+        function resetView() {
+            state.xCenter = 0;
+            state.xHalfSpan = 2.15 * Math.PI;
+            draw();
+        }
+
+        /**
+         * 初期状態へリセット
+         */
+        function resetParams() {
+            state.a = 1;
+            state.k = 1;
+            state.p = 0;
+            state.q = 0;
+            state.xCenter = 0;
+            state.xHalfSpan = 2.15 * Math.PI;
+            startSmoothAnimation();
+            updateUI();
+        }
+
+        /**
+         * 変形パターン例プリセットの適用
+         */
+        function applyPreset(type, a, k, p, q) {
+            setFuncType(type);
+            state.a = a;
+            state.k = k;
+            state.p = p;
+            state.q = q;
+            state.xCenter = 0;
+            // π/4系の角度が含まれていたら自動で目盛りモードを合わせる
+            const ratio4 = Math.abs(p / (Math.PI / 4));
+            const ratio6 = Math.abs(p / (Math.PI / 6));
+            if (Math.abs(ratio4 - Math.round(ratio4)) < 1e-4 && Math.abs(ratio6 - Math.round(ratio6)) > 1e-4) {
+                setTickMode('pi4');
+            } else {
+                setTickMode('pi6');
+            }
+            startSmoothAnimation();
+            updateUI();
+        }
+
+        /**
+         * ズーム操作
+         */
+        function zoomGraph(factor) {
+            state.xHalfSpan = Math.max(Math.PI * 0.25, Math.min(Math.PI * 5.5, state.xHalfSpan / factor));
+            draw();
+        }
+
+        /**
+         * 滑らかなイージングアニメーション
+         */
+        function startSmoothAnimation() {
+            if (animState.animating) return;
+            animState.animating = true;
+
+            function step() {
+                const ease = 0.24;
+                const da = state.a - animState.a;
+                const dk = state.k - animState.k;
+                const dp = state.p - animState.p;
+                const dq = state.q - animState.q;
+
+                if (Math.abs(da) < 0.001 && Math.abs(dk) < 0.001 && Math.abs(dp) < 0.001 && Math.abs(dq) < 0.001) {
+                    animState.a = state.a;
+                    animState.k = state.k;
+                    animState.p = state.p;
+                    animState.q = state.q;
+                    animState.animating = false;
+                    draw();
+                    return;
+                }
+
+                animState.a += da * ease;
+                animState.k += dk * ease;
+                animState.p += dp * ease;
+                animState.q += dq * ease;
+                draw();
+                requestAnimationFrame(step);
+            }
+            requestAnimationFrame(step);
+        }
+
+        /**
+         * Canvas 描画処理（高解像度 DPR対応・厳密なθ軸目盛り・黒線のメイングラフ）
+         */
+        function draw() {
+            const container = document.getElementById('canvasContainer');
+            const canvas = document.getElementById('graphCanvas');
+            if (!container || !canvas) return;
+
+            const dpr = window.devicePixelRatio || 1;
+            const rect = container.getBoundingClientRect();
+            const width = rect.width;
+            const height = rect.height;
+
+            if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+                canvas.width = Math.round(width * dpr);
+                canvas.height = Math.round(height * dpr);
+            }
+
+            const ctx = canvas.getContext('2d');
+            ctx.save();
+            ctx.scale(dpr, dpr);
+
+            // 背景
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, width, height);
+
+            const xMin = state.xCenter - state.xHalfSpan;
+            const xMax = state.xCenter + state.xHalfSpan;
+            const yMax = 4.2;
+            const yMin = -4.2;
+
+            const toPxX = (theta) => ((theta - xMin) / (xMax - xMin)) * width;
+            const toPxY = (y) => height - ((y - yMin) / (yMax - yMin)) * height;
+            const toMathX = (px) => xMin + (px / width) * (xMax - xMin);
+
+            const originX = toPxX(0);
+            const originY = toPxY(0);
+
+            const { funcType, tickMode } = state;
+            const { a, k, p, q } = animState;
+
+            const showBase = document.getElementById('toggle-base').checked;
+            const showPeriod = document.getElementById('toggle-period').checked;
+            const showShift = document.getElementById('toggle-shift').checked;
+            const showKeyPoints = document.getElementById('toggle-keypoints').checked;
+
+            // 1. 周期ハイライト帯（表記はシンプルに「周期」）
+            if (showPeriod && Math.abs(k) > 0.03 && Math.abs(a) > 0.005) {
+                const basePeriod = funcType === 'tan' ? Math.PI : 2 * Math.PI;
+                const period = basePeriod / Math.abs(k);
+                const shiftX = p / k;
+                const startTheta = funcType === 'tan' ? shiftX - period / 2 : shiftX;
+                const endTheta = startTheta + period;
+
+                const pxStart = toPxX(Math.min(startTheta, endTheta));
+                const pxEnd = toPxX(Math.max(startTheta, endTheta));
+
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.055)';
+                ctx.fillRect(pxStart, 0, pxEnd - pxStart, height);
+
+                ctx.strokeStyle = 'rgba(15, 23, 42, 0.32)';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath();
+                ctx.moveTo(pxStart, 0);
+                ctx.lineTo(pxStart, height);
+                ctx.moveTo(pxEnd, 0);
+                ctx.lineTo(pxEnd, height);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                if (pxEnd - pxStart > 36) {
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = 'bold 11px "Noto Sans JP", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('周期', (pxStart + pxEnd) / 2, 16);
+                }
+            }
+
+            // 2. 数学的に厳密なグリッド＆θ軸目盛りの計算
+            // tickMode が 'pi6' なら基本単位 π/6、'pi4' なら基本単位 π/4
+            const baseDen = tickMode === 'pi4' ? 4 : 6;
+            const unitTheta = Math.PI / baseDen;
+            const kStart = Math.ceil(xMin / unitTheta);
+            const kEnd = Math.floor(xMax / unitTheta);
+
+            // 縦グリッド線
+            ctx.lineWidth = 1;
+            for (let k = kStart; k <= kEnd; k++) {
+                if (k === 0) continue;
+                const px = toPxX(k * unitTheta);
+                // π/2 の倍数なら濃いグリッド、それ以外は薄いグリッド
+                const isHalfPiMultiple = (tickMode === 'pi6' && k % 3 === 0) || (tickMode === 'pi4' && k % 2 === 0);
+                ctx.strokeStyle = isHalfPiMultiple ? '#e2e8f0' : '#f1f5f9';
+                ctx.beginPath();
+                ctx.moveTo(px, 0);
+                ctx.lineTo(px, height);
+                ctx.stroke();
+            }
+
+            // 横グリッド線（y = -4 〜 4）
+            for (let yVal = -4; yVal <= 4; yVal++) {
+                if (yVal === 0) continue;
+                const py = toPxY(yVal);
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.beginPath();
+                ctx.moveTo(0, py);
+                ctx.lineTo(width, py);
+                ctx.stroke();
+            }
+
+            // 3. 座標軸（θ軸・y軸）
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 1.5;
+
+            // θ軸
+            ctx.beginPath();
+            ctx.moveTo(0, originY);
+            ctx.lineTo(width, originY);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(width - 8, originY - 4);
+            ctx.lineTo(width - 1, originY);
+            ctx.lineTo(width - 8, originY + 4);
+            ctx.stroke();
+
+            // y軸（画面内にある場合）
+            if (originX >= -20 && originX <= width + 20) {
+                ctx.beginPath();
+                ctx.moveTo(originX, height);
+                ctx.lineTo(originX, 0);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(originX - 4, 8);
+                ctx.lineTo(originX, 1);
+                ctx.lineTo(originX + 4, 8);
+                ctx.stroke();
+
+                ctx.fillStyle = '#334155';
+                ctx.font = 'italic bold 14px "Times New Roman", serif';
+                ctx.textAlign = 'left';
+                ctx.fillText('y', originX + 7, 14);
+                ctx.font = 'italic 12px "Times New Roman", serif';
+                ctx.textAlign = 'right';
+                ctx.fillText('O', originX - 6, originY + 14);
+            }
+
+            ctx.fillStyle = '#334155';
+            ctx.font = 'italic bold 14px "Times New Roman", serif';
+            ctx.textAlign = 'right';
+            ctx.fillText('θ', width - 7, originY - 8);
+
+            // 4. 目盛りラベル（画面幅とズーム率に応じて重なりを自動防止）
+            // y軸目盛り
+            if (originX >= 16 && originX <= width - 10) {
+                ctx.fillStyle = '#64748b';
+                ctx.font = '11px "Times New Roman", serif';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                for (let yVal = -4; yVal <= 4; yVal++) {
+                    if (yVal === 0) continue;
+                    const py = toPxY(yVal);
+                    ctx.fillText(yVal.toString(), originX - 6, py);
+                }
+            }
+
+            // θ軸の目盛り間隔の自動決定（1目盛りあたりのピクセル幅から最適な間引き率を計算）
+            const pxPerUnit = (unitTheta / (xMax - xMin)) * width;
+            let stepK = 1;
+            if (tickMode === 'pi6') {
+                if (pxPerUnit < 22) stepK = 6;       // π 刻み
+                else if (pxPerUnit < 34) stepK = 3;  // π/2 刻み
+                else if (pxPerUnit < 48) stepK = 2;  // π/3 刻み
+                else stepK = 1;                      // π/6 刻み
+            } else {
+                if (pxPerUnit < 24) stepK = 4;       // π 刻み
+                else if (pxPerUnit < 42) stepK = 2;  // π/2 刻み
+                else stepK = 1;                      // π/4 刻み
+            }
+
+            for (let k = kStart; k <= kEnd; k++) {
+                if (k === 0 || k % stepK !== 0) continue;
+                const px = toPxX(k * unitTheta);
+                if (px < 16 || px > width - 20) continue;
+
+                ctx.strokeStyle = '#475569';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.moveTo(px, originY - 3);
+                ctx.lineTo(px, originY + 3);
+                ctx.stroke();
+
+                drawRadianTick(ctx, k, baseDen, px, originY + 5);
+            }
+
+            // 5. 基準グラフ（y = sinθ, cosθ, tanθ）
+            if (showBase) {
+                drawTrigCurve(ctx, funcType, 1, 1, 0, 0, width, height, toMathX, toPxY, {
+                    strokeStyle: '#94a3b8',
+                    lineWidth: 1.6,
+                    dash: [5, 5],
+                    drawAsymptotes: false
+                });
+            }
+
+            // 6. 変形後のメイングラフ（視認性の高い黒色）
+            drawTrigCurve(ctx, funcType, a, k, p, q, width, height, toMathX, toPxY, {
+                strokeStyle: '#0f172a',
+                lineWidth: 2.6,
+                dash: [],
+                drawAsymptotes: true
+            });
+
+            // 7. 周期内の主要5点（特徴点：最大値・最小値・中心線との交点）の可視化
+            if (showKeyPoints && funcType !== 'tan' && Math.abs(k) > 0.05 && Math.abs(a) > 0.02) {
+                const period = (2 * Math.PI) / Math.abs(k);
+                const startTheta = p / k;
+                // 周期を4等分した5つの主要点
+                for (let i = 0; i <= 4; i++) {
+                    const t = startTheta + (period * i) / 4;
+                    const yVal = funcType === 'sin'
+                        ? a * Math.sin(k * t - p) + q
+                        : a * Math.cos(k * t - p) + q;
+                    const px = toPxX(t);
+                    const py = toPxY(yVal);
+
+                    if (px >= -10 && px <= width + 10) {
+                        // θ軸への薄い垂直補助線
+                        ctx.strokeStyle = 'rgba(15, 23, 42, 0.22)';
+                        ctx.lineWidth = 1;
+                        ctx.setLineDash([2, 3]);
+                        ctx.beginPath();
+                        ctx.moveTo(px, py);
+                        ctx.lineTo(px, originY);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+
+                        // 主要点ドット
+                        ctx.fillStyle = (i === 0) ? '#e11d48' : '#0f172a';
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        ctx.arc(px, py, i === 0 ? 4.5 : 3.5, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            // 8. 平行移動ガイド矢印（原点 (0,0) -> (p/k, q)）
+            if (showShift && Math.abs(k) > 0.05) {
+                const shiftX = p / k;
+                const shiftY = q;
+                const targetPxX = toPxX(shiftX);
+                const targetPxY = toPxY(shiftY);
+
+                // 振動中心線 y = q
+                if (Math.abs(q) > 0.01) {
+                    ctx.strokeStyle = 'rgba(124, 58, 237, 0.35)';
+                    ctx.lineWidth = 1.2;
+                    ctx.setLineDash([4, 4]);
+                    ctx.beginPath();
+                    ctx.moveTo(0, targetPxY);
+                    ctx.lineTo(width, targetPxY);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+
+                if (Math.abs(shiftX) > 0.01 || Math.abs(shiftY) > 0.01) {
+                    if (Math.abs(shiftX) > 0.01) {
+                        drawArrow(ctx, originX, originY, targetPxX, originY, '#059669', 2);
+                    }
+                    if (Math.abs(shiftY) > 0.01) {
+                        drawArrow(ctx, targetPxX, originY, targetPxX, targetPxY, '#7c3aed', 2);
+                    }
+
+                    // 平行移動後の基準点 (p/k, q)
+                    ctx.fillStyle = '#ffffff';
+                    ctx.strokeStyle = '#059669';
+                    ctx.lineWidth = 2.2;
+                    ctx.beginPath();
+                    ctx.arc(targetPxX, targetPxY, 4.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                }
+            }
+
+            ctx.restore();
+        }
+
+        /**
+         * 三角関数曲線と漸近線の描画（高周波 k にも対応するよう 0.25px 刻みでサンプリング）
+         */
+        function drawTrigCurve(ctx, funcType, a, k, p, q, width, height, toMathX, toPxY, options) {
+            ctx.save();
+            ctx.strokeStyle = options.strokeStyle;
+            ctx.lineWidth = options.lineWidth;
+            ctx.setLineDash(options.dash);
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+
+            // tan の漸近線: kθ - p = π/2 + nπ
+            if (funcType === 'tan' && options.drawAsymptotes && Math.abs(k) > 0.03 && Math.abs(a) > 0.005) {
+                const xLeft = toMathX(0);
+                const xRight = toMathX(width);
+                const minArg = Math.min(k * xLeft - p, k * xRight - p);
+                const maxArg = Math.max(k * xLeft - p, k * xRight - p);
+
+                const nStart = Math.floor((minArg - Math.PI / 2) / Math.PI);
+                const nEnd = Math.ceil((maxArg - Math.PI / 2) / Math.PI);
+
+                ctx.save();
+                ctx.strokeStyle = 'rgba(225, 29, 72, 0.45)';
+                ctx.lineWidth = 1.2;
+                ctx.setLineDash([5, 4]);
+
+                for (let n = nStart; n <= nEnd; n++) {
+                    const asymTheta = (p + Math.PI / 2 + n * Math.PI) / k;
+                    const asymPx = ((asymTheta - xLeft) / (xRight - xLeft)) * width;
+                    if (asymPx >= -2 && asymPx <= width + 2) {
+                        ctx.beginPath();
+                        ctx.moveTo(asymPx, 0);
+                        ctx.lineTo(asymPx, height);
+                        ctx.stroke();
+                    }
+                }
+                ctx.restore();
+            }
+
+            ctx.beginPath();
+            let isDrawing = false;
+            let prevY = null;
+            const stepPx = 0.25;
+
+            for (let px = 0; px <= width; px += stepPx) {
+                const theta = toMathX(px);
+                const arg = k * theta - p;
+                let yVal;
+
+                if (funcType === 'sin') {
+                    yVal = a * Math.sin(arg) + q;
+                } else if (funcType === 'cos') {
+                    yVal = a * Math.cos(arg) + q;
+                } else {
+                    if (Math.abs(Math.cos(arg)) < 1e-4) {
+                        isDrawing = false;
+                        prevY = null;
+                        continue;
+                    }
+                    yVal = a * Math.tan(arg) + q;
+                }
+
+                const py = toPxY(yVal);
+
+                if (funcType === 'tan' && prevY !== null && Math.abs(py - prevY) > height * 0.6) {
+                    isDrawing = false;
+                }
+
+                if (py < -height * 0.5 || py > height * 1.5) {
+                    if (isDrawing) {
+                        ctx.lineTo(px, py);
+                        isDrawing = false;
+                    }
+                    prevY = py;
+                    continue;
+                }
+
+                if (!isDrawing) {
+                    ctx.moveTo(px, py);
+                    isDrawing = true;
+                } else {
+                    ctx.lineTo(px, py);
+                }
+                prevY = py;
+            }
+
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        /**
+         * Canvas上のラジアン分数ラベル（π/6, π/4, π/3, π/2, 2π/3, 3π/4...）
+         */
+        function drawRadianTick(ctx, num, den, x, y) {
+            const sign = num < 0 ? '-' : '';
+            const absNum = Math.abs(num);
+            const g = gcd(absNum, den);
+            const n = absNum / g;
+            const d = den / g;
+
+            ctx.save();
+            ctx.fillStyle = '#334155';
+            ctx.textAlign = 'center';
+
+            if (d === 1) {
+                ctx.font = '12px "Times New Roman", serif';
+                ctx.textBaseline = 'top';
+                const label = n === 1 ? `${sign}π` : `${sign}${n}π`;
+                ctx.fillText(label, x, y + 2);
+            } else {
+                ctx.font = '11px "Times New Roman", serif';
+                const numLabel = n === 1 ? 'π' : `${n}π`;
+                const denLabel = `${d}`;
+
+                let offsetX = 0;
+                if (sign === '-') {
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('-', x - 8, y + 10);
+                    offsetX = 3;
+                }
+
+                ctx.textBaseline = 'bottom';
+                ctx.fillText(numLabel, x + offsetX, y + 9);
+
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 0.9;
+                ctx.beginPath();
+                ctx.moveTo(x + offsetX - 6, y + 10);
+                ctx.lineTo(x + offsetX + 6, y + 10);
+                ctx.stroke();
+
+                ctx.textBaseline = 'top';
+                ctx.fillText(denLabel, x + offsetX, y + 11);
+            }
+            ctx.restore();
+        }
+
+        /**
+         * ガイド用矢印描画
+         */
+        function drawArrow(ctx, x1, y1, x2, y2, color, lineWidth) {
+            const dist = Math.hypot(x2 - x1, y2 - y1);
+            if (dist < 4) return;
+
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = lineWidth;
+
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+
+            const angle = Math.atan2(y2 - y1, x2 - x1);
+            const headLen = 6.5;
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        /**
+         * Canvas上のタッチ・マウス操作（ドラッグによる横パン＆ピンチ/ホイールズーム）
+         */
+        function initCanvasInteractions() {
+            const container = document.getElementById('canvasContainer');
+            let isDragging = false;
+            let lastX = 0;
+            let initialPinchDist = null;
+            let initialHalfSpan = state.xHalfSpan;
+
+            // マウス操作
+            container.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                lastX = e.clientX;
+            });
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - lastX;
+                lastX = e.clientX;
+                const rect = container.getBoundingClientRect();
+                const dTheta = (dx / rect.width) * (state.xHalfSpan * 2);
+                state.xCenter -= dTheta;
+                draw();
+            });
+            window.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
+
+            // ホイールズーム
+            container.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const factor = e.deltaY < 0 ? 1.12 : 0.89;
+                zoomGraph(factor);
+            }, { passive: false });
+
+            // タッチ操作（1本指パン、2本指ピンチズーム）
+            container.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    isDragging = true;
+                    lastX = e.touches[0].clientX;
+                } else if (e.touches.length === 2) {
+                    isDragging = false;
+                    initialPinchDist = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    initialHalfSpan = state.xHalfSpan;
+                }
+            }, { passive: true });
+
+            container.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 1 && isDragging) {
+                    const dx = e.touches[0].clientX - lastX;
+                    lastX = e.touches[0].clientX;
+                    const rect = container.getBoundingClientRect();
+                    const dTheta = (dx / rect.width) * (state.xHalfSpan * 2);
+                    state.xCenter -= dTheta;
+                    draw();
+                } else if (e.touches.length === 2 && initialPinchDist) {
+                    const dist = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    const scale = dist / initialPinchDist;
+                    state.xHalfSpan = Math.max(Math.PI * 0.55, Math.min(Math.PI * 5.5, initialHalfSpan / scale));
+                    draw();
+                }
+            }, { passive: true });
+
+            container.addEventListener('touchend', () => {
+                isDragging = false;
+                initialPinchDist = null;
+            });
+        }
+
+        window.addEventListener('resize', () => {
+            draw();
+        });
+
+        window.onload = function () {
+            initPresetLabels();
+            initCanvasInteractions();
+            updateUI();
+            draw();
+        };
+    </script>
+</body>
+</html>
